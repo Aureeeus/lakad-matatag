@@ -1,4 +1,4 @@
-const API_BASE_URL = 'http://localhost:8000/api';
+const API_BASE_URL = 'http://localhost:8001/api';
 
 export async function fetchSchedules() {
   try {
@@ -35,62 +35,30 @@ export async function fetchScheduleByFilename(filename) {
 
 export async function generateScheduleApi(payload) {
   try {
-    const res = await fetch(`${API_BASE_URL}/schedule/generate`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload)
-    });
+    let options = {};
+    if (payload instanceof FormData) {
+      options = {
+        method: 'POST',
+        body: payload
+      };
+    } else {
+      options = {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      };
+    }
+
+    const res = await fetch(`${API_BASE_URL}/schedule/generate`, options);
     if (res.ok) {
       return await res.json();
+    } else {
+      const errData = await res.json().catch(() => ({}));
+      return { error: true, message: errData.detail || 'Failed to generate schedule from backend.' };
     }
   } catch (err) {
-    console.warn('Backend server offline, generating fallback client schedule:', err);
+    return { error: true, message: 'Backend API server offline or unreachable. Operation cancelled.' };
   }
-  
-  // Local fallback schedule generation
-  const items = [
-    {
-      id: 'item-1',
-      date: '2026-07-07',
-      time_start: '01:30 PM',
-      time_end: '02:30 PM',
-      section: payload.section_name || '3-Mabait',
-      activity: 'discussion',
-      topic: 'Introduction to Whole Numbers up to 10,000',
-      code: 'M3NS-Ia-1',
-      notes: 'Concept introduction & place value charts'
-    },
-    {
-      id: 'item-2',
-      date: '2026-07-08',
-      time_start: '01:30 PM',
-      time_end: '02:30 PM',
-      section: payload.section_name || '3-Mabait',
-      activity: 'activity',
-      topic: 'Base-Ten Block Hands-on Practice',
-      code: 'M3NS-Ia-1',
-      notes: 'Group practice with base-ten tiles'
-    },
-    {
-      id: 'item-3',
-      date: '2026-07-09',
-      time_start: '01:30 PM',
-      time_end: '02:30 PM',
-      section: payload.section_name || '3-Mabait',
-      activity: 'quiz',
-      topic: 'Formative Quiz: 4-Digit Place Value',
-      code: 'M3NS-Ia-1',
-      notes: '10-item check for understanding'
-    }
-  ];
-
-  return {
-    id: `sched-${Date.now()}`,
-    title: `${payload.section_name || 'Section'} - BOW Schedule`,
-    school_year: { start_date: payload.sy_start_date, end_date: payload.sy_end_date },
-    section: payload.section_name || '3-Mabait',
-    items
-  };
 }
 
 export async function updateScheduleApi(filename, updatedData) {

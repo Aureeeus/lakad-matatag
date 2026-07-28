@@ -1,3 +1,4 @@
+import sys
 import os
 import json
 import uuid
@@ -5,9 +6,16 @@ import datetime
 from typing import List, Optional, Dict, Any
 from pathlib import Path
 from dotenv import load_dotenv
-from fastapi import FastAPI, HTTPException, Body, File, UploadFile
+from fastapi import FastAPI, HTTPException, Body, File, UploadFile, Form
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
+
+# Directory setup
+BASE_DIR = Path(__file__).resolve().parent
+if str(BASE_DIR) not in sys.path:
+    sys.path.insert(0, str(BASE_DIR))
+
+from scheduler_engine import extract_bow_topics, extract_calendar_events, generate_schedule_custom_algorithm
 
 # Load environment variables
 load_dotenv()
@@ -56,213 +64,18 @@ if GEMINI_API_KEY and GEMINI_API_KEY != "your_gemini_api_key_here":
 
 # Input schemas
 class ScheduleRequest(BaseModel):
-    bow_content: str
-    sy_start_date: str
-    sy_end_date: str
-    section_name: str
-    section_schedule: str  # e.g., "Mon, Wed, Fri 1:30 PM - 2:30 PM"
-    school_calendar: Optional[str] = "Holidays: Aug 21, Aug 28"
+    bow_content: Optional[str] = None
+    sy_start_date: str = "2026-07-02"
+    sy_end_date: str = "2026-10-30"
+    section_name: str = "3-Mabait"
+    teacher_schedule: Optional[Dict[str, Any]] = None
+    school_calendar: Optional[str] = None
 
 class FlashcardsRequest(BaseModel):
     topic: Optional[str] = None
     selected_materials: Optional[List[str]] = []
     subject: str = "Mathematics"
     grade_level: str = "Grade 3"
-
-# --- MOCK GENERATION HELPERS (Fallback when API key is missing or AI fails) ---
-
-def generate_mock_schedule(req: ScheduleRequest) -> Dict[str, Any]:
-    start_dt = datetime.datetime.strptime(req.sy_start_date, "%Y-%m-%d") if "-" in req.sy_start_date else datetime.datetime.now()
-    topics = [t.strip() for t in req.bow_content.split("\n") if t.strip()] or [
-        "M3NS-Ia-1: Whole numbers up to 10,000",
-        "M3NS-Ia-2: Place value and value of a digit",
-        "M3NS-Ib-3: Reading and writing numbers in symbols and words",
-        "M3NS-Ib-4: Comparing and ordering numbers",
-        "M3NS-Ic-5: Rounding numbers to the nearest tens, hundreds, thousands"
-    ]
-    
-    items = []
-    item_id = 1
-    current_date = start_dt
-    
-    for topic_item in topics:
-        code = topic_item.split(":")[0].strip() if ":" in topic_item else "M3NS-Ia"
-        topic_title = topic_item.split(":")[1].strip() if ":" in topic_item else topic_item
-        
-        # Discussion
-        while current_date.weekday() in (5, 6): # Skip weekend
-            current_date += datetime.timedelta(days=1)
-        items.append({
-            "id": f"item-{item_id}",
-            "date": current_date.strftime("%Y-%m-%d"),
-            "time_start": "01:30 PM",
-            "time_end": "02:30 PM",
-            "section": req.section_name or "3-Mabait",
-            "activity": "discussion",
-            "topic": f"Introduction to {topic_title}",
-            "code": code,
-            "notes": "Teacher explanation, visual examples on board"
-        })
-        item_id += 1
-        current_date += datetime.timedelta(days=1)
-        
-        # Activity
-        while current_date.weekday() in (5, 6):
-            current_date += datetime.timedelta(days=1)
-        items.append({
-            "id": f"item-{item_id}",
-            "date": current_date.strftime("%Y-%m-%d"),
-            "time_start": "01:30 PM",
-            "time_end": "02:30 PM",
-            "section": req.section_name or "3-Mabait",
-            "activity": "activity",
-            "topic": f"Group Guided Practice: {topic_title}",
-            "code": code,
-            "notes": "Differentiated worksheet practice in pairs"
-        })
-        item_id += 1
-        current_date += datetime.timedelta(days=1)
-
-        # Quiz
-        while current_date.weekday() in (5, 6):
-            current_date += datetime.timedelta(days=1)
-        items.append({
-            "id": f"item-{item_id}",
-            "date": current_date.strftime("%Y-%m-%d"),
-            "time_start": "01:30 PM",
-            "time_end": "02:30 PM",
-            "section": req.section_name or "3-Mabait",
-            "activity": "quiz",
-            "topic": f"Formative Check: {topic_title}",
-            "code": code,
-            "notes": "10-item short quiz and self-assessment"
-        })
-        item_id += 1
-        current_date += datetime.timedelta(days=2) # Gap before next competency
-
-    return {
-        "id": f"sched-{uuid.uuid4().hex[:8]}",
-        "title": f"{req.section_name} - BOW Schedule ({req.sy_start_date} to {req.sy_end_date})",
-        "school_year": {
-            "start_date": req.sy_start_date,
-            "end_date": req.sy_end_date
-        },
-        "section": req.section_name,
-        "items": items
-    }
-
-def generate_mock_flashcards(req: FlashcardsRequest) -> Dict[str, Any]:
-    topic_name = req.topic or (", ".join(req.selected_materials) if req.selected_materials else "Fractions & Parts of a Whole")
-    subject = req.subject
-    grade = req.grade_level
-
-    if "Math" in subject:
-        slides = [
-            {
-                "slide": 1,
-                "card_mode": "static",
-                "heading": topic_name,
-                "subheading": "Core Definition & Formula",
-                "description": "A fraction represents equal parts of a whole region or set. The top number is the Numerator (parts counted), and the bottom is the Denominator (total equal parts)."
-            },
-            {
-                "slide": 2,
-                "card_mode": "flippable",
-                "heading": "Math Challenge 1",
-                "subheading": "Visualizing Fractions",
-                "description_unflip": "A chocolate bar is divided into 10 equal squares. Carlo ate 4 squares. What fraction of the chocolate bar remains?",
-                "description_flip": "Total squares = 10. Eaten = 4. Remaining = 10 - 4 = 6 squares. Fraction remaining = 6/10 (or 3/5)."
-            },
-            {
-                "slide": 3,
-                "card_mode": "static",
-                "heading": "Types of Fractions",
-                "subheading": "Proper, Improper, & Mixed",
-                "description": "1) Proper: Numerator < Denominator (e.g. 3/4).\n2) Improper: Numerator ≥ Denominator (e.g. 7/4).\n3) Mixed Number: Whole number + Proper fraction (e.g. 1 ¾)."
-            },
-            {
-                "slide": 4,
-                "card_mode": "flippable",
-                "heading": "Math Challenge 2",
-                "subheading": "Simplifying Fractions",
-                "description_unflip": "Simplify the fraction 12/16 to its lowest terms.",
-                "description_flip": "Find the greatest common factor (GCF) of 12 and 16, which is 4. Divide both by 4: (12÷4)/(16÷4) = 3/4."
-            },
-            {
-                "slide": 5,
-                "card_mode": "static",
-                "heading": "Summary & Application",
-                "subheading": "Real-world Uses of Fractions",
-                "description": "We use fractions every day in measuring cooking ingredients, calculating discounts, telling time (quarter past), and sharing items fairly."
-            }
-        ]
-    elif "English" in subject or "Language" in subject:
-        slides = [
-            {
-                "slide": 1,
-                "card_mode": "static",
-                "heading": topic_name,
-                "subheading": "Reading & Language Foundations",
-                "description": "Understanding context clues, vocabulary context, and sentence structure helps build fluent reading comprehension."
-            },
-            {
-                "slide": 2,
-                "card_mode": "flippable",
-                "heading": "Vocabulary Recall",
-                "subheading": "Identify the Synonym",
-                "description_unflip": "What is a synonym for the word 'METICULOUS' in the sentence: 'She paid meticulous attention to detail'?",
-                "description_flip": "'Meticulous' means showing great attention to detail; careful and precise. Synonyms: Thorough, Careful, Diligent."
-            },
-            {
-                "slide": 3,
-                "card_mode": "static",
-                "heading": "Reading Strategy",
-                "subheading": "Main Idea vs Supporting Details",
-                "description": "The Main Idea is the central point of a paragraph or story. Supporting Details provide facts, examples, or evidence that explain the main idea."
-            },
-            {
-                "slide": 4,
-                "card_mode": "flippable",
-                "heading": "Comprehension Check",
-                "subheading": "Making Inferences",
-                "description_unflip": "Read: 'The clouds grew dark, lightning flashed, and people opened umbrellas.' What can you infer is happening?",
-                "description_flip": "You can infer that a thunderstorm or heavy rain shower is about to start."
-            }
-        ]
-    else:
-        slides = [
-            {
-                "slide": 1,
-                "card_mode": "static",
-                "heading": topic_name,
-                "subheading": "Scientific Observation",
-                "description": "Science relies on empirical observation, hypothesis testing, and analyzing natural phenomena systematic step-by-step."
-            },
-            {
-                "slide": 2,
-                "card_mode": "flippable",
-                "heading": "Science Check",
-                "subheading": "Concept Verification",
-                "description_unflip": "What is the process by which green plants turn sunlight, water, and carbon dioxide into food and oxygen?",
-                "description_flip": "Photosynthesis."
-            },
-            {
-                "slide": 3,
-                "card_mode": "static",
-                "heading": "Key Principles",
-                "subheading": "Scientific Method Steps",
-                "description": "1. Ask a question\n2. Do background research\n3. Construct a hypothesis\n4. Conduct experiment\n5. Analyze data & draw conclusion."
-            }
-        ]
-
-    return {
-        "id": f"fc-{uuid.uuid4().hex[:8]}",
-        "title": topic_name,
-        "subject": subject,
-        "grade": grade,
-        "created_at": datetime.datetime.now().isoformat(),
-        "slides": slides
-    }
 
 # --- ENDPOINTS ---
 
@@ -271,61 +84,90 @@ def root():
     return {"message": "Teacher Assistant AI API is running", "api_key_configured": bool(GEMINI_API_KEY and GEMINI_API_KEY != "your_gemini_api_key_here")}
 
 @app.post("/api/schedule/generate")
-async def generate_schedule(req: ScheduleRequest):
-    schedule_data = None
+async def generate_schedule(
+    sy_start_date: str = Form("2026-07-02"),
+    sy_end_date: str = Form("2026-10-30"),
+    section_name: str = Form("3-Mabait"),
+    teacher_schedule: Optional[str] = Form(None),
+    bow_content: Optional[str] = Form(None),
+    bow_file: Optional[UploadFile] = File(None),
+    calendar_file: Optional[UploadFile] = File(None)
+):
+    pdf_bytes = None
+    pdf_filename = ""
+    if bow_file:
+        pdf_bytes = await bow_file.read()
+        pdf_filename = bow_file.filename
+
+    bow_topics = extract_bow_topics(genai_client, pdf_bytes, pdf_filename)
     
-    # Try calling Gemini AI Studio if API Key is configured
-    if genai_client:
-        system_skill = get_skill_prompt("generate_schedule")
-        prompt = f"""
-{system_skill}
+    if bow_content and not pdf_bytes:
+        custom_topics = []
+        for line in bow_content.split("\n"):
+            line = line.strip()
+            if line:
+                parts = line.split(":", 1)
+                code = parts[0].strip() if len(parts) > 1 else "BOW"
+                topic = parts[1].strip() if len(parts) > 1 else line
+                custom_topics.append({"term": "Quarter 1", "week": "Week 1", "code": code, "topic": topic})
+        if custom_topics:
+            bow_topics = custom_topics
 
-Input Data from Teacher:
-- BOW Competencies & Topics: {req.bow_content}
-- School Year Start Date: {req.sy_start_date}
-- School Year End Date: {req.sy_end_date}
-- Section Name: {req.section_name}
-- Section Schedule Details: {req.section_schedule}
-- School Calendar / Non-class Days: {req.school_calendar}
+    if not bow_topics:
+        raise HTTPException(
+            status_code=400,
+            detail="Failed to extract topics from BOW PDF file. Please ensure a valid Budget of Work PDF document is uploaded."
+        )
 
-Generate the complete JSON schedule following the skill instructions. Return ONLY valid JSON.
-"""
+    cal_bytes = None
+    cal_filename = ""
+    cal_mime = "image/png"
+    if calendar_file:
+        cal_bytes = await calendar_file.read()
+        cal_filename = calendar_file.filename
+        cal_mime = calendar_file.content_type or "image/png"
+
+    calendar_events = extract_calendar_events(genai_client, cal_bytes, cal_filename, cal_mime)
+
+    t_sched_dict = {}
+    if teacher_schedule:
         try:
-            if genai_client == "legacy":
-                import google.generativeai as legacy_genai
-                model = legacy_genai.GenerativeModel("gemini-1.5-flash")
-                response = model.generate_content(prompt)
-                text_content = response.text
-            else:
-                response = genai_client.models.generate_content(
-                    model="gemini-2.5-flash",
-                    contents=prompt,
-                )
-                text_content = response.text
-                
-            # Clean JSON fences if present
-            clean_json = text_content.strip()
-            if clean_json.startswith("```json"):
-                clean_json = clean_json[7:]
-            if clean_json.startswith("```"):
-                clean_json = clean_json[3:]
-            if clean_json.endswith("```"):
-                clean_json = clean_json[:-3]
-            schedule_data = json.loads(clean_json.strip())
-        except Exception as e:
-            print(f"AI Generation failed or fallback used: {e}")
-            schedule_data = None
+            t_sched_dict = json.loads(teacher_schedule)
+        except Exception:
+            pass
 
-    if not schedule_data:
-        schedule_data = generate_mock_schedule(req)
+    if not t_sched_dict:
+        t_sched_dict = {
+            "monday": {"enabled": True, "time_start": "01:30 PM", "time_end": "02:30 PM"},
+            "tuesday": {"enabled": True, "time_start": "01:30 PM", "time_end": "02:30 PM"},
+            "wednesday": {"enabled": True, "time_start": "01:30 PM", "time_end": "02:30 PM"},
+            "thursday": {"enabled": True, "time_start": "01:30 PM", "time_end": "02:30 PM"},
+            "friday": {"enabled": True, "time_start": "01:30 PM", "time_end": "02:30 PM"},
+            "saturday": {"enabled": False, "time_start": "08:00 AM", "time_end": "09:00 AM"},
+            "sunday": {"enabled": False, "time_start": "08:00 AM", "time_end": "09:00 AM"}
+        }
 
-    # Save to generated/schedules folder
+    try:
+        schedule_data = generate_schedule_custom_algorithm(
+            sy_start_date_str=sy_start_date,
+            sy_end_date_str=sy_end_date,
+            teacher_schedule=t_sched_dict,
+            bow_topics=bow_topics,
+            calendar_events=calendar_events,
+            section_name=section_name
+        )
+    except ValueError as ve:
+        raise HTTPException(status_code=400, detail=str(ve))
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail=f"Schedule generation error: {str(exc)}")
+
     filename = f"{schedule_data['id']}.json"
     filepath = SCHEDULES_DIR / filename
     with open(filepath, "w", encoding="utf-8") as f:
         json.dump(schedule_data, f, indent=2)
 
     return schedule_data
+
 
 @app.get("/api/schedule")
 def list_schedules():
