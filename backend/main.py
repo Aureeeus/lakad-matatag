@@ -9,6 +9,7 @@ import re
 import requests
 from typing import List, Optional, Dict, Any
 from pathlib import Path
+from urllib.parse import unquote
 from dotenv import load_dotenv
 from fastapi import FastAPI, HTTPException, Body, File, UploadFile, Form
 from fastapi.responses import FileResponse
@@ -264,6 +265,123 @@ curriculum_engine = StandardizedCurriculumEngine(
     vector_db=rag_vector_db,
     llm=rag_llm
 )
+
+
+RAG_SIMILARITY_THRESHOLD = 0.58
+
+
+def search_web_ddg(query: str, max_results: int = 5) -> List[Dict[str, str]]:
+    """Search DuckDuckGo and return public references for non-library questions."""
+    try:
+        response = requests.get(
+            "https://html.duckduckgo.com/html/",
+            headers={"User-Agent": "Mozilla/5.0"},
+            params={"q": query},
+            timeout=10,
+        )
+        response.raise_for_status()
+        links = re.findall(
+            r'<a[^>]*class="result__a"[^>]*href="([^"]*)"[^>]*>([\s\S]*?)</a>',
+            response.text,
+        )
+        snippets = re.findall(
+            r'<a[^>]*class="result__snippet"[^>]*>([\s\S]*?)</a>',
+            response.text,
+        )
+    except requests.RequestException as exc:
+        print(f"[Chat] Web search failed: {exc}")
+        return []
+
+    results = []
+    for (link, title_html), snippet_html in zip(links, snippets):
+        if len(results) >= max_results:
+            break
+        if "uddg=" in link:
+            link = unquote(link.split("uddg=", 1)[1].split("&", 1)[0])
+        elif link.startswith("//"):
+            link = f"https:{link}"
+        if not link.startswith(("http://", "https://")):
+            continue
+        results.append({
+            "title": re.sub(r"<[^>]+>", "", title_html).strip(),
+            "url": link,
+            "snippet": re.sub(r"<[^>]+>", "", snippet_html).strip(),
+        })
+    return results
+
+
+@app.post("/api/chat")
+async def chat_endpoint(req: ChatRequest):
+    user_message = req.message.strip()
+    if not user_message:
+        raise HTTPException(status_code=400, detail="Message cannot be empty.")
+
+    try:
+        query_vector = rag_embedder.generate_vector(user_message)
+        retrieved_chunks = rag_vector_db.find_nearest(query_vector, max_results=5)
+    except Exception as exc:
+        print(f"[Chat] RAG lookup failed: {exc}")
+        retrieved_chunks = []
+
+    relevant_chunks = [
+        chunk for chunk in retrieved_chunks
+        if chunk.get("score", 0) >= RAG_SIMILARITY_THRESHOLD
+    ]
+    history_text = "\n".join(
+        f"{'Teacher' if message.role == 'user' else 'Assistant'}: {message.text}"
+        for message in (req.history or [])[-6:]
+    )
+
+    if relevant_chunks:
+        context = "\n---\n".join(chunk["text"] for chunk in relevant_chunks)
+        source_by_name = {}
+        for chunk in relevant_chunks:
+            metadata = chunk.get("metadata", {})
+            source_name = metadata.get("source", "Unknown Material")
+            source_by_name[source_name] = {
+                "title": source_name,
+                "filename": metadata.get("filename", source_name),
+                "download_url": f"/api/library/download/{metadata.get('filename', source_name)}",
+            }
+
+        source_names = list(source_by_name)
+        generated_reply = rag_llm.generate_response(
+            "You are Lakad Assistant, an AI teaching assistant for Filipino DepEd teachers. "
+            "Answer strictly from the provided learning-material context. If the context is insufficient, "
+            "say so clearly. Be warm, concise, and appropriate for the requested grade level.",
+            f"LEARNING MATERIALS CONTEXT:\n{context}\n\n"
+            f"CONVERSATION HISTORY:\n{history_text or '(none)'}\n\n"
+            f"TEACHER QUESTION:\n{user_message}",
+        )
+        reply = f"**Library materials used:** {', '.join(source_names)}\n\n{generated_reply}"
+        return {"reply": reply, "sources": list(source_by_name.values()), "web_sources": []}
+
+    web_results = search_web_ddg(user_message)
+    if not web_results:
+        return {
+            "reply": (
+                "This question is not covered by your library, and I could not retrieve reliable web "
+                "references right now. Please try again or upload a related learning material."
+            ),
+            "sources": [],
+            "web_sources": [],
+        }
+
+    web_context = "\n---\n".join(
+        f"Title: {result['title']}\nURL: {result['url']}\nExcerpt: {result['snippet']}"
+        for result in web_results
+    )
+    generated_reply = rag_llm.generate_response(
+        "You are Lakad Assistant, a helpful Grade 3 teaching assistant for Filipino DepEd teachers. "
+        "The question is not covered by the uploaded library. Answer only from the provided web references, "
+        "be concise, and do not claim the answer came from the library.",
+        f"WEB REFERENCES:\n{web_context}\n\nTEACHER QUESTION:\n{user_message}",
+    )
+    return {
+        "reply": f"**This question is not covered by your library.**\n\n{generated_reply}",
+        "sources": [],
+        "web_sources": [{"title": result["title"], "url": result["url"]} for result in web_results],
+    }
 
 
 # ===========================================================================
