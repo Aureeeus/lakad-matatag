@@ -1,121 +1,83 @@
-const API_BASE_URL = 'http://localhost:8000/api';
+const API_BASE_URL = 'http://localhost:8001/api';
 
+// ── Schedule List ──────────────────────────────────────────────────────────
 export async function fetchSchedules() {
   try {
     const res = await fetch(`${API_BASE_URL}/schedule`);
-    if (res.ok) {
-      return await res.json();
-    }
-  } catch (err) {
-    console.warn('Backend server offline, fallback used for schedule list:', err);
+    if (res.ok) return await res.json();
+  } catch (e) {
+    console.warn('[API] fetchSchedules offline:', e);
   }
-  return [
-    {
-      filename: 'sched-demo-3mabait.json',
-      id: 'sched-demo-3mabait',
-      title: 'Grade 3 Math - Quarter 1 BOW Schedule',
-      section: '3-Mabait',
-      items_count: 6,
-      school_year: { start_date: '2026-07-02', end_date: '2026-10-30' }
-    }
-  ];
+  return [];
 }
 
-export async function fetchScheduleByFilename(filename) {
+// ── Single Schedule by ID ──────────────────────────────────────────────────
+export async function fetchScheduleById(scheduleId) {
   try {
-    const res = await fetch(`${API_BASE_URL}/schedule/${filename}`);
-    if (res.ok) {
-      return await res.json();
-    }
-  } catch (err) {
-    console.warn('Backend server offline, fallback used for schedule payload:', err);
+    const res = await fetch(`${API_BASE_URL}/schedule/${scheduleId}`);
+    if (res.ok) return await res.json();
+  } catch (e) {
+    console.warn('[API] fetchScheduleById offline:', e);
   }
   return null;
 }
 
-export async function generateScheduleApi(payload) {
+// ── Generate – POST multipart/form-data ───────────────────────────────────
+export async function generateScheduleApi(formData) {
   try {
-    let options = {};
-    if (payload instanceof FormData) {
-      options = {
-        method: 'POST',
-        body: payload
-      };
-    } else {
-      options = {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload)
-      };
-    }
-
-    const res = await fetch(`${API_BASE_URL}/schedule/generate`, options);
-    if (res.ok) {
-      return await res.json();
-    } else {
-      const errData = await res.json().catch(() => ({}));
-      return { error: true, message: errData.detail || 'Failed to generate schedule from backend.' };
-    }
-  } catch (err) {
-    return { error: true, message: 'Backend API server offline or unreachable. Operation cancelled.' };
+    const res = await fetch(`${API_BASE_URL}/schedule/generate`, {
+      method: 'POST',
+      body: formData,          // FormData – browser sets correct content-type
+    });
+    if (res.ok) return await res.json();
+    const err = await res.json().catch(() => ({}));
+    return { error: true, message: err.detail || 'Generation failed.' };
+  } catch (e) {
+    return { error: true, message: 'Backend server offline or unreachable. Operation cancelled.' };
   }
 }
 
-export async function updateScheduleApi(filename, updatedData) {
+// ── Update – PUT (after UI edit / drag-and-drop) ──────────────────────────
+export async function updateScheduleApi(scheduleId, updatedData) {
   try {
-    const res = await fetch(`${API_BASE_URL}/schedule/${filename}`, {
+    const res = await fetch(`${API_BASE_URL}/schedule/${scheduleId}`, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(updatedData)
+      body: JSON.stringify(updatedData),
     });
-    if (res.ok) {
-      return await res.json();
-    }
-  } catch (err) {
-    console.warn('Backend server offline, saved schedule locally:', err);
+    if (res.ok) return await res.json();
+  } catch (e) {
+    console.warn('[API] updateSchedule offline:', e);
   }
-  return { message: 'Updated locally', data: updatedData };
+  return { message: 'Updated locally only', data: updatedData };
 }
 
+// ── Delete ─────────────────────────────────────────────────────────────────
+export async function deleteScheduleApi(scheduleId) {
+  try {
+    await fetch(`${API_BASE_URL}/schedule/${scheduleId}`, { method: 'DELETE' });
+  } catch (e) {
+    console.warn('[API] deleteSchedule offline:', e);
+  }
+}
+
+// ── Flashcards (unchanged) ─────────────────────────────────────────────────
 export async function fetchFlashcards() {
   try {
     const res = await fetch(`${API_BASE_URL}/flashcards`);
-    if (res.ok) {
-      return await res.json();
-    }
-  } catch (err) {
-    console.warn('Backend server offline, fallback used for flashcards list:', err);
+    if (res.ok) return await res.json();
+  } catch (e) {
+    console.warn('[API] fetchFlashcards offline:', e);
   }
-  return [
-    {
-      filename: 'fc-fractions-m3ns.json',
-      id: 'fc-fractions-m3ns',
-      title: 'Fractions: Parts of a Whole',
-      subject: 'Mathematics',
-      grade: 'Grade 3',
-      slides_count: 5,
-      created_at: new Date().toISOString()
-    },
-    {
-      filename: 'fc-pythagoras-math8.json',
-      id: 'fc-pythagoras-math8',
-      title: 'Pythagorean Theorem & Right Triangles',
-      subject: 'Mathematics',
-      grade: 'Grade 8',
-      slides_count: 4,
-      created_at: new Date().toISOString()
-    }
-  ];
+  return [];
 }
 
 export async function fetchFlashcardDeckByFilename(filename) {
   try {
     const res = await fetch(`${API_BASE_URL}/flashcards/${filename}`);
-    if (res.ok) {
-      return await res.json();
-    }
-  } catch (err) {
-    console.warn('Backend server offline, fallback used for flashcard deck:', err);
+    if (res.ok) return await res.json();
+  } catch (e) {
+    console.warn('[API] fetchFlashcardDeck offline:', e);
   }
   return null;
 }
@@ -125,38 +87,12 @@ export async function generateFlashcardsApi(payload) {
     const res = await fetch(`${API_BASE_URL}/flashcards/generate`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload)
+      body: JSON.stringify(payload),
     });
-    if (res.ok) {
-      return await res.json();
-    }
-  } catch (err) {
-    console.warn('Backend server offline, fallback flashcards generated:', err);
+    if (res.ok) return await res.json();
+    const err = await res.json().catch(() => ({}));
+    return { error: true, message: err.detail || 'Flashcard generation failed.' };
+  } catch (e) {
+    return { error: true, message: 'Backend server offline.' };
   }
-
-  const topicName = payload.topic || (payload.selected_materials && payload.selected_materials.join(', ')) || 'Learning Topic';
-  return {
-    id: `fc-${Date.now()}`,
-    title: topicName,
-    subject: payload.subject || 'Mathematics',
-    grade: payload.grade_level || 'Grade 3',
-    created_at: new Date().toISOString(),
-    slides: [
-      {
-        slide: 1,
-        card_mode: 'static',
-        heading: topicName,
-        subheading: 'Introduction & Key Concepts',
-        description: 'Learning materials generated for students covering key definitions and foundational concepts.'
-      },
-      {
-        slide: 2,
-        card_mode: 'flippable',
-        heading: 'Interactive Challenge',
-        subheading: 'Recall Problem',
-        description_unflip: `What is the primary rule to remember when studying ${topicName}?`,
-        description_flip: 'Apply step-by-step reasoning, verify calculations, and practice regularly!'
-      }
-    ]
-  };
 }

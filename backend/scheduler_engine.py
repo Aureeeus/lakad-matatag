@@ -6,7 +6,9 @@ import re
 from typing import List, Dict, Any, Optional
 from pathlib import Path
 
-# Helper to clean JSON string from AI code fence wrappers
+# ---------------------------------------------------------------------------
+# Helper: strip AI markdown code fences from JSON responses
+# ---------------------------------------------------------------------------
 def clean_json_text(text: str) -> str:
     cleaned = text.strip()
     if cleaned.startswith("```json"):
@@ -17,348 +19,344 @@ def clean_json_text(text: str) -> str:
         cleaned = cleaned[:-3]
     return cleaned.strip()
 
-# --- 1. AI INFO EXTRACTION FROM BOW PDF ---
-def extract_bow_topics(genai_client: Any, pdf_bytes: Optional[bytes] = None, filename: str = "") -> List[Dict[str, Any]]:
+
+# ---------------------------------------------------------------------------
+# STEP 1-A  Budget of Work (BOW) PDF → clean topic list
+# Prompt mirrors the "Precision Curriculum Parser" spec.
+# ---------------------------------------------------------------------------
+BOW_PROMPT = """You are a precision curriculum parser. Your task is to analyze the provided Budget of Work (BOW) document and extract ONLY the required lesson sequence, filtering out extraneous details like competency codes, page numbers, or administrative notes.
+
+OUTPUT REQUIREMENTS:
+Return a JSON array of objects representing the ordered list of topics. Do not include markdown formatting outside the JSON block.
+
+JSON Schema:
+[
+  {
+    "term": "Term 1",
+    "week": 1,
+    "unit": "Unit Name or Number",
+    "topic": "Clean topic description"
+  }
+]
+
+IMPORTANT FILTERING RULES:
+- Ignore ALL DepEd headers, logos, division/school names, teacher/principal signatures, page numbers, footers.
+- Ignore ALL grading percentages, competency code columns, reference book columns, and administrative notes.
+- Extract ONLY rows/entries that describe a lesson or topic to be taught in class.
+- Ensure every entry has a term, week number, and topic.
+"""
+
+
+def extract_bow_topics(
+    genai_client: Any,
+    pdf_bytes: Optional[bytes] = None,
+    filename: str = ""
+) -> List[Dict[str, Any]]:
     """
-    Uses Gemini AI to analyze the BOW PDF document, filter out all unnecessary metadata/headers/footers,
-    and extract ONLY the essential lesson topics with their respective term and week.
+    Uses Gemini AI (primary) or a regex-based text filter (fallback) to parse
+    the BOW PDF and return a clean ordered list of {term, week, unit, topic}.
     """
-    topics = []
-    
-    # 1. First, extract raw text from PDF using PyPDF if available
+    topics: List[Dict[str, Any]] = []
+
+    # ── 1. Extract raw text with PyPDF so we always have a text fallback ──
     pdf_text = ""
     if pdf_bytes:
         try:
             import pypdf
             reader = pypdf.PdfReader(io.BytesIO(pdf_bytes))
-            text_pages = [page.extract_text() for page in reader.pages if page.extract_text()]
-            pdf_text = "\n".join(text_pages)
-        except Exception as pypdf_err:
-            print(f"[SchedulerEngine] PyPDF text extraction warning: {pypdf_err}")
+            pdf_text = "\n".join(
+                p.extract_text() for p in reader.pages if p.extract_text()
+            )
+        except Exception as e:
+            print(f"[BOW] PyPDF text extraction warning: {e}")
 
-    # Prompt for Gemini AI to filter out all extra info and extract ONLY term, week, topic, code
-    ai_prompt = """
-You are an expert AI curriculum parser.
-Analyze this Budget of Work (BOW) document.
-
-YOUR JOB IS TO FILTER OUT UNNECESSARY INFORMATION:
-- Ignore and remove all DepEd headers, logos, DepEd metadata, division/school names, teacher/principal signatures, page numbers, footers, grading percentages, general instructions, and code standards tables.
-- Extract ONLY the essential lesson topics that must be scheduled in class across the school year.
-
-For every single lesson, extract:
-- "term": The academic quarter or term (e.g. "Quarter 1", "Quarter 2", "Quarter 3", "Quarter 4")
-- "week": The scheduled week (e.g. "Week 1", "Week 2")
-- "topic": The clean title of the lesson/topic to be discussed in class
-- "code": Learning competency code if available (e.g. "M3NS-Ia-1")
-
-Return ONLY a valid JSON array of objects:
-[
-  {
-    "term": "Quarter 1",
-    "week": "Week 1",
-    "topic": "Visualizes and represents numbers up to 10 000",
-    "code": "M3NS-Ia-1"
-  }
-]
-"""
-
+    # ── 2. Primary: Gemini multimodal extraction with precision prompt ──
     if genai_client and (pdf_bytes or pdf_text):
         try:
             if genai_client != "legacy":
                 from google.genai import types
-                content_inputs = []
+                parts = []
                 if pdf_bytes:
-                    content_inputs.append(types.Part.from_bytes(data=pdf_bytes, mime_type="application/pdf"))
+                    parts.append(types.Part.from_bytes(data=pdf_bytes, mime_type="application/pdf"))
                 if pdf_text:
-                    content_inputs.append(f"Extracted PDF Text:\n{pdf_text}")
-                content_inputs.append(ai_prompt)
+                    parts.append(f"Extracted PDF Text:\n{pdf_text}")
+                parts.append(BOW_PROMPT)
 
                 response = genai_client.models.generate_content(
-                    model="gemini-2.5-flash",
-                    contents=content_inputs
+                    model="gemini-3.6-flash",
+                    contents=parts
                 )
-                text = clean_json_text(response.text)
-                topics = json.loads(text)
             else:
                 import google.generativeai as legacy_genai
                 model = legacy_genai.GenerativeModel("gemini-1.5-flash")
-                content_inputs = []
+                parts = []
                 if pdf_bytes:
-                    content_inputs.append({"mime_type": "application/pdf", "data": pdf_bytes})
-                content_inputs.append(f"Extracted PDF Text:\n{pdf_text}\n\n{ai_prompt}")
+                    parts.append({"mime_type": "application/pdf", "data": pdf_bytes})
+                parts.append(f"Extracted PDF Text:\n{pdf_text}\n\n{BOW_PROMPT}")
+                response = model.generate_content(parts)
 
-                response = model.generate_content(content_inputs)
-                text = clean_json_text(response.text)
-                topics = json.loads(text)
+            raw = clean_json_text(response.text)
+            parsed = json.loads(raw)
+
+            # Normalise: ensure week is int, required fields exist
+            for entry in parsed:
+                if "topic" in entry:
+                    try:
+                        entry["week"] = int(entry.get("week", 1))
+                    except (ValueError, TypeError):
+                        entry["week"] = 1
+                    entry.setdefault("term", "Term 1")
+                    entry.setdefault("unit", "")
+                    topics.append(entry)
+
         except Exception as e:
-            print(f"[SchedulerEngine] AI BOW extraction failed: {e}")
+            print(f"[BOW] Gemini extraction failed, using regex fallback: {e}")
 
-    # Fallback Text Filtering Engine if AI client is missing or API failed
+    # ── 3. Fallback: regex-based noise filter over raw PDF text ──
     if not topics and pdf_text:
-        current_term = "Quarter 1"
-        current_week = "Week 1"
-        
-        # Ignored header/footer noise keywords
-        noise_keywords = [
-            "republic of the philippines", "department of education", "region", "division",
-            "budget of work", "curriculum guide", "page ", "prepared by:", "approved by:",
-            "learning competency", "domain", "content standard", "performance standard",
-            "k to 12", "deped", "subject teacher", "master teacher"
+        noise = [
+            "republic of the philippines", "department of education", "region",
+            "division", "budget of work", "curriculum guide", "page ",
+            "prepared by:", "approved by:", "learning competency", "content standard",
+            "performance standard", "k to 12", "deped", "subject teacher",
+            "master teacher", "school year", "grading period",
         ]
+        current_term = "Term 1"
+        current_week = 1
+        current_unit = ""
 
-        lines = pdf_text.split("\n")
-        for line in lines:
-            line_str = line.strip()
-            if not line_str or len(line_str) < 4:
+        for line in pdf_text.split("\n"):
+            s = line.strip()
+            if not s or len(s) < 4:
                 continue
-            
-            lower_line = line_str.lower()
-            
-            # Filter out administrative header/footer noise
-            if any(nk in lower_line for nk in noise_keywords):
+            lo = s.lower()
+            if any(nk in lo for nk in noise):
                 continue
-                
-            # Detect Term / Quarter changes
-            if "quarter 1" in lower_line or "1st quarter" in lower_line or "q1" in lower_line:
-                current_term = "Quarter 1"
-            elif "quarter 2" in lower_line or "2nd quarter" in lower_line or "q2" in lower_line:
-                current_term = "Quarter 2"
-            elif "quarter 3" in lower_line or "3rd quarter" in lower_line or "q3" in lower_line:
-                current_term = "Quarter 3"
-            elif "quarter 4" in lower_line or "4th quarter" in lower_line or "q4" in lower_line:
-                current_term = "Quarter 4"
 
-            # Detect Week changes
-            week_match = re.search(r'week\s*(\d+)', lower_line)
-            if week_match:
-                current_week = f"Week {week_match.group(1)}"
+            # Detect term / quarter changes
+            q_match = re.search(r'(quarter|term|q)\s*(\d)', lo)
+            if q_match:
+                current_term = f"Term {q_match.group(2)}"
 
-            # Detect Competency Code & Topic
-            code_match = re.search(r'([a-zA-Z0-9]+-[a-zA-Z0-9]+-[a-zA-Z0-9]+)', line_str)
-            code = code_match.group(1) if code_match else "BOW"
-            
-            # Clean topic title
-            clean_topic = line_str
-            if code_match:
-                clean_topic = line_str.replace(code, "").strip(" :-")
-                
+            # Detect week changes
+            w_match = re.search(r'week\s*(\d+)', lo)
+            if w_match:
+                current_week = int(w_match.group(1))
+
+            # Detect unit labels
+            u_match = re.match(r'unit\s*(\d+|[:\-]\s*\S+)', lo)
+            if u_match:
+                current_unit = s
+                continue
+
+            # Strip embedded competency codes (e.g. M3NS-Ia-1.1)
+            clean_topic = re.sub(r'\b[A-Z][A-Z0-9]*-[A-Za-z0-9]+-[\w.]+\b', '', s).strip(" :-")
             if len(clean_topic) > 5 and not clean_topic.isdigit():
                 topics.append({
                     "term": current_term,
                     "week": current_week,
-                    "code": code,
-                    "topic": clean_topic
+                    "unit": current_unit,
+                    "topic": clean_topic,
                 })
-        
+
     return topics
 
-# --- 2. AI INFO EXTRACTION FROM CLASS CALENDAR IMAGE/PDF ---
-def extract_calendar_events(genai_client: Any, file_bytes: Optional[bytes] = None, filename: str = "", mime_type: str = "image/png") -> Dict[str, Dict[str, Any]]:
-    """
-    Uses Gemini Multimodal / OCR vision capabilities to extract special dates, holidays,
-    and events from a Class Calendar image or PDF. Returns a dict keyed by 'YYYY-MM-DD'.
-    No hardcoded default fallbacks are used.
-    """
-    events_map = {}
-    
-    if genai_client and file_bytes:
-        try:
-            prompt = """
-You are an AI calendar OCR scanner. Analyze this class calendar document/image.
-Identify all official holidays, school activities, examination weeks, and non-class days throughout the academic year.
 
-Return ONLY a valid JSON array of objects formatted as:
+# ---------------------------------------------------------------------------
+# STEP 1-B  School Calendar Image/PDF → blacklisted dates
+# Prompt mirrors the "School Calendar Visual Parser" spec.
+# ---------------------------------------------------------------------------
+CALENDAR_PROMPT = """You are a school calendar visual parser. Examine this school calendar image and extract all non-teaching days, holidays, exam weeks, and special school events that would disrupt regular class discussions.
+
+OUTPUT REQUIREMENTS:
+Return a JSON array of objects listing every date where regular lessons CANNOT occur.
+
+JSON Schema:
 [
   {
     "date": "YYYY-MM-DD",
-    "title": "Ninoy Aquino Day",
-    "type": "holiday",
-    "is_no_class": true
+    "event_name": "Midterm Exams / Foundation Day / Holiday",
+    "type": "no_class"
   }
 ]
-If exact year is not shown, assume current year 2026.
+
+Valid values for "type": "no_class", "half_day", "event_only"
+If the year is not visible, assume 2026. Include ALL dates that affect normal class sessions.
 """
-            if filename.endswith(".pdf"):
-                actual_mime = "application/pdf"
-            elif filename.endswith(".jpg") or filename.endswith(".jpeg"):
-                actual_mime = "image/jpeg"
-            else:
-                actual_mime = mime_type or "image/png"
 
-            if genai_client != "legacy":
-                from google.genai import types
-                response = genai_client.models.generate_content(
-                    model="gemini-2.5-flash",
-                    contents=[
-                        types.Part.from_bytes(data=file_bytes, mime_type=actual_mime),
-                        prompt
-                    ]
-                )
-                text = clean_json_text(response.text)
-                parsed_list = json.loads(text)
-            else:
-                import google.generativeai as legacy_genai
-                model = legacy_genai.GenerativeModel("gemini-1.5-flash")
-                response = model.generate_content([
-                    {"mime_type": actual_mime, "data": file_bytes},
-                    prompt
-                ])
-                text = clean_json_text(response.text)
-                parsed_list = json.loads(text)
 
-            for ev in parsed_list:
-                if "date" in ev:
-                    events_map[ev["date"]] = ev
-        except Exception as e:
-            print(f"[SchedulerEngine] AI Calendar extraction failed: {e}")
+def extract_calendar_events(
+    genai_client: Any,
+    file_bytes: Optional[bytes] = None,
+    filename: str = "",
+    mime_type: str = "image/png"
+) -> Dict[str, Dict[str, Any]]:
+    """
+    Uses Gemini Vision/multimodal to parse the class calendar image or PDF
+    and return a mapping of { 'YYYY-MM-DD': event_object }.
+    """
+    events_map: Dict[str, Dict[str, Any]] = {}
+
+    if not (genai_client and file_bytes):
+        return events_map
+
+    # Normalise MIME
+    if filename.lower().endswith(".pdf"):
+        actual_mime = "application/pdf"
+    elif filename.lower().endswith((".jpg", ".jpeg")):
+        actual_mime = "image/jpeg"
+    else:
+        actual_mime = mime_type or "image/png"
+
+    try:
+        if genai_client != "legacy":
+            from google.genai import types
+            response = genai_client.models.generate_content(
+                model="gemini-3.6-flash",
+                contents=[
+                    types.Part.from_bytes(data=file_bytes, mime_type=actual_mime),
+                    CALENDAR_PROMPT,
+                ]
+            )
+        else:
+            import google.generativeai as legacy_genai
+            model = legacy_genai.GenerativeModel("gemini-1.5-flash")
+            response = model.generate_content([
+                {"mime_type": actual_mime, "data": file_bytes},
+                CALENDAR_PROMPT,
+            ])
+
+        raw = clean_json_text(response.text)
+        parsed = json.loads(raw)
+        for ev in parsed:
+            if "date" in ev:
+                events_map[ev["date"]] = ev
+
+    except Exception as e:
+        print(f"[Calendar] Gemini extraction failed: {e}")
 
     return events_map
 
-# --- 3. CUSTOM DETERMINISTIC SCHEDULING ALGORITHM ---
+
+# ---------------------------------------------------------------------------
+# STEP 2  Custom Deterministic Scheduling Algorithm
+# Iterates valid school days, skips blacklisted dates, rotates
+# Discussion → Activity → Quiz for each topic.
+# ---------------------------------------------------------------------------
+PATTERN = ["discussion", "activity", "quiz"]
+
+
 def generate_schedule_custom_algorithm(
     sy_start_date_str: str,
     sy_end_date_str: str,
     teacher_schedule: Dict[str, Any],
     bow_topics: List[Dict[str, Any]],
-    calendar_events: Dict[str, Dict[str, Any]],
-    section_name: str = "3-Mabait"
+    blacklisted_dates: Dict[str, Dict[str, Any]],
+    section_name: str = "3-Mabait",
+    subject: str = "General"
 ) -> Dict[str, Any]:
     """
-    Custom deterministic algorithm to mark all dates according to teacher's schedule.
-    Each BOW topic begins no earlier than its assigned week and follows the
-    discussion -> activity -> quiz pattern. Available teaching dates before the
-    next BOW week receive reinforcement discussions for the latest completed topic.
-    Raises ValueError if bow_topics is empty.
+    Custom deterministic scheduler.
+    Output schema matches the master developer prompt specification.
     """
     if not bow_topics:
-        raise ValueError("No learning topics found in the Budget of Work (BOW) file. Please upload a valid BOW PDF document.")
+        raise ValueError(
+            "No lesson topics were found in the Budget of Work PDF. "
+            "Please upload a valid BOW document."
+        )
 
     try:
-        start_dt = datetime.datetime.strptime(sy_start_date_str, "%Y-%m-%d").date()
-    except Exception:
-        raise ValueError(f"Invalid Start SY Date format: {sy_start_date_str}. Expected YYYY-MM-DD.")
+        start_dt = datetime.date.fromisoformat(sy_start_date_str)
+    except ValueError:
+        raise ValueError(f"Invalid Start SY Date: '{sy_start_date_str}'. Expected YYYY-MM-DD.")
 
     try:
-        end_dt = datetime.datetime.strptime(sy_end_date_str, "%Y-%m-%d").date()
-    except Exception:
-        raise ValueError(f"Invalid End SY Date format: {sy_end_date_str}. Expected YYYY-MM-DD.")
+        end_dt = datetime.date.fromisoformat(sy_end_date_str)
+    except ValueError:
+        raise ValueError(f"Invalid End SY Date: '{sy_end_date_str}'. Expected YYYY-MM-DD.")
 
     if start_dt > end_dt:
         raise ValueError("Start SY Date cannot be after End SY Date.")
 
-    weekday_keys = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"]
+    WEEKDAY_KEYS = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"]
+    norm_sched: Dict[str, Any] = {k.lower(): v for k, v in teacher_schedule.items()}
 
-    normalized_t_sched = {}
-    for k, v in teacher_schedule.items():
-        normalized_t_sched[k.lower()] = v
-
-    items = []
-    item_counter = 1
+    events: List[Dict[str, Any]] = []
+    evt_counter = 1
     curr = start_dt
     topic_idx = 0
-    pattern_sequence = ["discussion", "activity", "quiz"]
-    pattern_idx = 0
-    last_completed_topic = None
+    pattern_idx = 0   # 0=discussion, 1=activity, 2=quiz
 
-    def bow_week_number(topic: Dict[str, Any]) -> int:
-        match = re.search(r"\d+", str(topic.get("week", "")))
-        return int(match.group()) if match else 1
+    while curr <= end_dt:
+        date_str = curr.isoformat()
+        day_key = WEEKDAY_KEYS[curr.weekday()]
+        day_cfg = norm_sched.get(day_key, {})
+        is_active = day_cfg.get("enabled", curr.weekday() < 5)
 
-    while curr <= end_dt and topic_idx < len(bow_topics):
-        date_str = curr.strftime("%Y-%m-%d")
-        formatted_date = curr.strftime("%m/%d/%y")
-        day_key = weekday_keys[curr.weekday()]
-        
-        day_config = normalized_t_sched.get(day_key, {})
-        is_active_day = day_config.get("enabled", curr.weekday() < 5)
-
-        # 1. Check if date has a special school calendar event/holiday
-        event = calendar_events.get(date_str)
-        if event and event.get("is_no_class", True):
-            items.append({
-                "id": f"item-{item_counter}",
+        # ── Blacklisted / special school event ──
+        blk = blacklisted_dates.get(date_str)
+        if blk and blk.get("type", "no_class") in ("no_class", "half_day"):
+            events.append({
+                "id": f"evt_{evt_counter:04d}",
                 "date": date_str,
-                "date_formatted": formatted_date,
-                "time_start": day_config.get("time_start", "01:30 PM"),
-                "time_end": day_config.get("time_end", "02:30 PM"),
-                "section": section_name,
-                "activity": event.get("type", "holiday"),
-                "topic": f"[SCHOOL EVENT] {event.get('title', 'Special Activity')}",
-                "week": "N/A",
+                "time_start": day_cfg.get("time_start", "13:30"),
+                "time_end": day_cfg.get("time_end", "14:30"),
+                "pattern_type": blk.get("type", "no_class"),
+                "topic": f"[{blk.get('type','no_class').replace('_',' ').title()}] {blk.get('event_name', 'School Event')}",
                 "term": "N/A",
-                "code": "EVENT",
-                "notes": f"School calendar event: {event.get('title')} (No regular lesson)"
-            })
-            item_counter += 1
-        elif is_active_day:
-            school_week = ((curr - start_dt).days // 7) + 1
-            current_topic = bow_topics[topic_idx]
-            topic_week = bow_week_number(current_topic)
-
-            # Keep a completed topic active through the gap before the next BOW week.
-            if school_week < topic_week:
-                if not last_completed_topic:
-                    curr += datetime.timedelta(days=1)
-                    continue
-                current_topic = last_completed_topic
-                activity_type = "discussion"
-                is_reinforcement = True
-            else:
-                activity_type = pattern_sequence[pattern_idx]
-                is_reinforcement = False
-            
-            topic_name = current_topic.get("topic", f"Lesson {topic_idx + 1}")
-            code = current_topic.get("code", f"BOW-{topic_idx + 1}")
-            term = current_topic.get("term", "Q1")
-            week = current_topic.get("week", "Week 1")
-
-            notes_map = {
-                "discussion": f"Direct instruction, concept explanation for {topic_name}",
-                "activity": f"Hands-on student activity, group practice for {topic_name}",
-                "quiz": f"Formative check/quiz and evaluation for {topic_name}"
-            }
-            if is_reinforcement:
-                notes_map["discussion"] = f"Reinforcement discussion and guided practice for {topic_name} before the next BOW week"
-
-            items.append({
-                "id": f"item-{item_counter}",
-                "date": date_str,
-                "date_formatted": formatted_date,
-                "time_start": day_config.get("time_start", "01:30 PM"),
-                "time_end": day_config.get("time_end", "02:30 PM"),
+                "week": 0,
+                "unit": "",
                 "section": section_name,
-                "activity": activity_type,
-                "topic": topic_name,
-                "week": week,
-                "term": term,
-                "code": code,
-                "notes": notes_map.get(activity_type, topic_name)
+                "subject": subject,
+                "is_overridden": False,
             })
-            item_counter += 1
+            evt_counter += 1
 
-            if not is_reinforcement:
-                pattern_idx += 1
-                if pattern_idx >= len(pattern_sequence):
-                    pattern_idx = 0
-                    last_completed_topic = current_topic
-                    topic_idx += 1
+        elif is_active and topic_idx < len(bow_topics):
+            t = bow_topics[topic_idx]
+            pattern_type = PATTERN[pattern_idx]
+
+            events.append({
+                "id": f"evt_{evt_counter:04d}",
+                "date": date_str,
+                "time_start": day_cfg.get("time_start", "13:30"),
+                "time_end": day_cfg.get("time_end", "14:30"),
+                "pattern_type": pattern_type,
+                "topic": t.get("topic", f"Lesson {topic_idx + 1}"),
+                "term": t.get("term", "Term 1"),
+                "week": t.get("week", 1),
+                "unit": t.get("unit", ""),
+                "section": section_name,
+                "subject": subject,
+                "is_overridden": False,
+            })
+            evt_counter += 1
+
+            # Advance the rotation
+            pattern_idx += 1
+            if pattern_idx >= len(PATTERN):
+                pattern_idx = 0
+                topic_idx += 1   # move to next topic after full D→A→Q cycle
 
         curr += datetime.timedelta(days=1)
 
-    if not items:
-        raise ValueError("No active teaching sessions could be scheduled with the provided dates and teacher schedule.")
+    if not events:
+        raise ValueError(
+            "No class sessions could be scheduled. "
+            "Please verify the date range and teacher weekly schedule."
+        )
 
-    sched_id = f"sched-{uuid.uuid4().hex[:8]}"
+    schedule_id = f"sched_{uuid.uuid4().hex[:10]}"
     return {
-        "id": sched_id,
-        "title": f"{section_name} - Academic BOW Schedule ({sy_start_date_str} to {sy_end_date_str})",
+        "schedule_id": schedule_id,
+        "section": section_name,
+        "subject": subject,
         "school_year": {
             "start_date": sy_start_date_str,
-            "end_date": sy_end_date_str
+            "end_date": sy_end_date_str,
         },
-        "section": section_name,
-        "teacher_schedule": normalized_t_sched,
-        "total_items": len(items),
-        "created_at": datetime.datetime.now().isoformat(),
-        "items": items
+        "teacher_schedule": norm_sched,
+        "generated_at": datetime.datetime.utcnow().isoformat() + "Z",
+        "total_events": len(events),
+        "events": events,
     }
