@@ -1,0 +1,666 @@
+{
+  "title": "Grade 3 Mathematics Comprehensive Review",
+  "subject": "Mathematics",
+  "grade": "Grade 3",
+  "slides": [
+    {
+      "slide": 1,
+      "card_mode": "static",
+      "heading": "Introduction to Mathematical Expressions",
+      "subheading": "Order of Operations",
+      "description": "When evaluating mathematical expressions, perform operations in this strict order: P/B (Parentheses/Brackets), E/O (Exponents/Orders), MD (Multiplication and Division), and AS (Addition and Subtraction)."
+    },
+    {
+      "slide": 2,
+      "card_mode": "static",
+      "heading": "Order of Operations",
+      "subheading": "P/B: Parentheses/Brackets",
+      "description": "Evaluate expressions inside parentheses or brackets first, starting from the innermost."
+    },
+    {
+      "slide": 3,
+      "card_mode": "static",
+      "heading": "Order of Operations",
+      "subheading": "E/O: Exponents/Orders",
+      "description": "Evaluate exponents and orders (powers, square roots) next."
+    },
+    {
+      "slide": 4,
+      "card_mode": "static",
+      "heading": "Order of Operations",
+      "subheading": "MD: Multiplication and Division",
+      "description": "Evaluate multiplication and division operations from left to right."
+    },
+    {
+      "slide": 5,
+      "card_mode": "static",
+      "heading": "Order of Operations",
+      "subheading": "AS: Addition and Subtraction",
+      "description": "Finally, evaluate addition and subtraction operations from left to right."
+    },
+    {
+      "slide": 6,
+      "card_mode": "flippable",
+      "heading": "Example: Simplify Expression",
+      "subheading": "2 * 4 = 8, 3 * (-2) * 3 = -18",
+      "description_unflip": "Simplify the expression: 8 - (-18) + 5",
+      "description_flip": "8 + 18 + 5 = 31"
+    },
+    {
+      "slide": 7,
+      "card_mode": "static",
+      "heading": "Introduction to Linear Equations",
+      "subheading": "The Golden Rule of Equations",
+      "description": "Whatever operation you perform on one side of an equation, you must perform on the other side to keep the equation balanced."
+    },
+    {
+      "slide": 8,
+      "card_mode": "flippable",
+      "heading": "Example: Solve Linear Equation",
+      "subheading": "3x + 3 = 48",
+      "description_unflip": "Solve for x",
+      "description_flip": "3x = 45, x = 15"
+    },
+    {
+      "slide": 9,
+      "card_mode": "static",
+      "heading": "Introduction to Algebraic Expressions",
+      "subheading": "Like Terms",
+      "description": "Like terms are terms that have the exact same variable parts raised to the exact same exponents. Only coefficients can differ."
+    },
+    {
+      "slide": 10,
+      "card_mode": "flippable",
+      "heading": "Example: Identify Like Terms",
+      "subheading": "5x + 3y - 2x + 8y - 4",
+      "description_unflip": "Identify like terms and simplify",
+      "description_flip": "(5x - 2x) + (3y + 8y) - 4 = 3x + 11y - 4"
+    },
+    {
+      "slide": 11,
+      "card_mode": "static",
+      "heading": "Expanding and Simplifying with Distributive Property",
+      "subheading": "Example: Simplify Expression",
+      "description": "Simplify the expression: 3(2x - 4) - 2(x + 5) using the distributive property."
+    },
+    {
+      "slide": 12,
+      "card_mode": "flippable",
+      "heading": "Example: Simplify Expression",
+      "subheading": "3(2x - 4) - 2(x + 5)",
+      "description_unflip": "Simplify the expression",
+      "description_flip": "6x - 12 - 2x - 10 = 4x - 22"
+    },
+    {
+      "slide": 13,
+      "card_mode": "static",
+      "heading": "Age/Distance Problems",
+      "subheading": "Distance Formula",
+      "description": "Distance = Rate * Time (D = r * t)"
+    },
+    {
+      "slide": 14,
+      "card_mode": "flippable",
+      "heading": "Example: Solve Age/Distance Problem",
+      "subheading": "A car travels at 60 mph for t hours and covers 240 miles",
+      "description_unflip": "Solve for t",
+      "description_flip": "60t = 240, t = 4 hours"
+    },
+    {
+      "slide": 15,
+      "card_mode": "static",
+      "heading": "Review Exercises and Step-by-Step Solutions",
+      "subheading": "Practice Problems",
+      "description": "Practice solving linear equations, algebraic expressions, and age/distance problems."
+    },
+    {
+      "slide": 16,
+      "card_mode": "flippable",
+      "heading": "Example: Solve Linear Equation",
+      "subheading": "2x + 5 = 11",
+      "description_unflip": "Solve for x",
+      "description_flip": "2x = 6, x = 3"
+    },
+    {
+      "slide": 17,
+      "card_mode": "flippable",
+      "heading": "Example: Simplify Algebraic Expression",
+      "subheading": "2x + 3y - x - 2y",
+      "description_unflip": "Simplify the expression",
+      "description_flip": "x + y"
+    },
+    {
+      "slide": 18,
+      "card_mode": "static",
+      "heading": "Common Misconceptions",
+      "subheading": "Order of Operations",
+      "description": "Be careful when evaluating expressions with multiple operations. Follow the order of operations to avoid mistakes."
+    },
+    {
+      "slide": 19,
+      "card_mode": "flippable",
+      "heading": "Example: Avoid Common Misconception",
+      "subheading": "18 ÷ 3 + 4",
+      "description_unflip": "Evaluate the expression",
+      "description_flip": "18 ÷ 3 = 6, 6 + 4 = 10"
+    },
+    {
+      "slide": 20,
+      "card_mode": "static",
+      "heading": "Real-World Applications",
+      "subheading": "Linear Equations and Algebraic Expressions",
+      "description": "Linear equations and algebraic expressions are used to model real-world situations, such as age/distance problems and financial transactions."
+    },
+    {
+      "slide": 21,
+      "card_mode": "flippable",
+      "heading": "Example: Real-World Application",
+      "subheading": "A bakery sells 250 loaves of bread at $2 each",
+      "description_unflip": "Find the total revenue",
+      "description_flip": "250 * $2 = $500"
+    },
+    {
+      "slide": 22,
+      "card_mode": "static",
+      "heading": "Comprehensive Review",
+      "subheading": "Linear Equations, Algebraic Expressions, and Age/Distance Problems",
+      "description": "Review and practice solving linear equations, algebraic expressions, and age/distance problems."
+    },
+    {
+      "slide": 23,
+      "card_mode": "flippable",
+      "heading": "Example: Comprehensive Review",
+      "subheading": "Solve the linear equation: x + 2 = 7",
+      "description_unflip": "Solve for x",
+      "description_flip": "x = 5"
+    },
+    {
+      "slide": 24,
+      "card_mode": "flippable",
+      "heading": "Example: Comprehensive Review",
+      "subheading": "Simplify the algebraic expression: 2x + 3y - x - 2y",
+      "description_unflip": "Simplify the expression",
+      "description_flip": "x + y"
+    },
+    {
+      "slide": 25,
+      "card_mode": "static",
+      "heading": "Conclusion",
+      "subheading": "Grade 3 Mathematics Comprehensive Review",
+      "description": "This comprehensive review covers linear equations, algebraic expressions, and age/distance problems. Practice and review these concepts to master Grade 3 mathematics."
+    }
+  ],
+  "id": "fc-6a5a9730",
+  "created_at": "2026-07-29T04:37:54.394448",
+  "retrieved_context_count": 10,
+  "translations": {
+    "Tagalog": {
+      "id": "fc-6a5a9730",
+      "title": "Grade 3 Mathematics Comprehensive Review",
+      "subject": "Mathematics",
+      "grade": "Grade 3",
+      "created_at": "2026-07-29T04:37:54.394448",
+      "slides": [
+        {
+          "slide": 1,
+          "card_mode": "static",
+          "heading": "Pakikilala sa mga Matematikal na Pahayag",
+          "subheading": "Ayos ng mga Operasyon",
+          "description": "When evaluating mathematical expressions, perform operations in this strict order: P/B (Parentheses/Brackets), E/O (Exponents/Orders), MD (Multiplication and Division), and AS (Addition and Subtraction).",
+          "description_unflip": "",
+          "description_flip": ""
+        },
+        {
+          "slide": 2,
+          "card_mode": "static",
+          "heading": "Ayos ng mga Operasyon",
+          "subheading": "P/B: Panaklong/Pantak",
+          "description": "Evaluate expressions inside parentheses or brackets first, starting from the innermost.",
+          "description_unflip": "",
+          "description_flip": ""
+        },
+        {
+          "slide": 3,
+          "card_mode": "static",
+          "heading": "Ayos ng mga Operasyon",
+          "subheading": "E/O: EkspONENTE/Orden",
+          "description": "Evaluate exponents and orders (powers, square roots) next.",
+          "description_unflip": "",
+          "description_flip": ""
+        },
+        {
+          "slide": 4,
+          "card_mode": "static",
+          "heading": "Ayos ng mga Operasyon",
+          "subheading": "MD: Pagpaparami at Paghahati",
+          "description": "Evaluate multiplication and division operations from left to right.",
+          "description_unflip": "",
+          "description_flip": ""
+        },
+        {
+          "slide": 5,
+          "card_mode": "static",
+          "heading": "Ayos ng mga Operasyon",
+          "subheading": "AS: Pagsusumite at Pagbabawas",
+          "description": "Finally, evaluate addition and subtraction operations from left to right.",
+          "description_unflip": "",
+          "description_flip": ""
+        },
+        {
+          "slide": 6,
+          "card_mode": "flippable",
+          "heading": "Halimbawa: Payakin ang Pahayag",
+          "subheading": "2 * 4 = 8, 3 * (-2) * 3 = -18",
+          "description_unflip": "Payakin ang pahayag: 8 - (-18) + 5",
+          "description_flip": "8 + 18 + 5 = 31",
+          "description": ""
+        },
+        {
+          "slide": 7,
+          "card_mode": "static",
+          "heading": "Pakikilala sa mga Linyar na Ekasyon",
+          "subheading": "Ang Ginintuang Patakaran ng mga Ekasyon",
+          "description": "Whatever operation you perform on one side of an equation, you must perform on the other side to keep the equation balanced.",
+          "description_unflip": "",
+          "description_flip": ""
+        },
+        {
+          "slide": 8,
+          "card_mode": "flippable",
+          "heading": "Halimbawa: Solusyonan ang Linyar na Ekasyon",
+          "subheading": "3x + 3 = 48",
+          "description_unflip": "Solusyonan para sa x",
+          "description_flip": "3x = 45, x = 15",
+          "description": ""
+        },
+        {
+          "slide": 9,
+          "card_mode": "static",
+          "heading": "Pakikilala sa mga Alhebraikong Pahayag",
+          "subheading": "Mga Katulad na Terminolohiya",
+          "description": "Like terms are terms that have the exact same variable parts raised to the exact same exponents. Only coefficients can differ.",
+          "description_unflip": "",
+          "description_flip": ""
+        },
+        {
+          "slide": 10,
+          "card_mode": "flippable",
+          "heading": "Halimbawa: Tukoyin ang mga Katulad na Terminolohiya",
+          "subheading": "5x + 3y - 2x + 8y - 4",
+          "description_unflip": "Tukoyin ang mga katulad na terminolohiya at payakin",
+          "description_flip": "(5x - 2x) + (3y + 8y) - 4 = 3x + 11y - 4",
+          "description": ""
+        },
+        {
+          "slide": 11,
+          "card_mode": "static",
+          "heading": "Pagpapalawak at Pagpapayak sa mga Pag-aari ng Distribusyon",
+          "subheading": "Halimbawa: Payakin ang Pahayag",
+          "description": "Payakin ang pahayag: 3(2x - 4) - 2(x + 5) gamit ang pag-aari ng distribusyon.",
+          "description_unflip": "",
+          "description_flip": ""
+        },
+        {
+          "slide": 12,
+          "card_mode": "flippable",
+          "heading": "Halimbawa: Payakin ang Pahayag",
+          "subheading": "3(2x - 4) - 2(x + 5)",
+          "description_unflip": "Payakin ang pahayag",
+          "description_flip": "6x - 12 - 2x - 10 = 4x - 22",
+          "description": ""
+        },
+        {
+          "slide": 13,
+          "card_mode": "static",
+          "heading": "Mga Problema sa Edad/Distansya",
+          "subheading": "Pormula sa Distansya",
+          "description": "Distance = Rate * Time (D = r * t)",
+          "description_unflip": "",
+          "description_flip": ""
+        },
+        {
+          "slide": 14,
+          "card_mode": "flippable",
+          "heading": "Halimbawa: Solusyonan ang Problema sa Edad/Distansya",
+          "subheading": "Ang isang kotse ay tumatakbo sa 60 mph sa loob ng t na oras at nakatakbo ng 240 miles",
+          "description_unflip": "Solusyonan para sa t",
+          "description_flip": "60t = 240, t = 4 na oras",
+          "description": ""
+        },
+        {
+          "slide": 15,
+          "card_mode": "static",
+          "heading": "Mga Ehersisyo sa Repasyo at Solusyon sa Hakbang-hakbang",
+          "subheading": "Mga Problema sa Pag-eensayo",
+          "description": "Mag-ehersisyo sa pag-solusyon sa mga linyar na ekasyon, mga alhebraikong pahayag, at mga problema sa edad/distansya.",
+          "description_unflip": "",
+          "description_flip": ""
+        },
+        {
+          "slide": 16,
+          "card_mode": "flippable",
+          "heading": "Halimbawa: Solusyonan ang Linyar na Ekasyon",
+          "subheading": "2x + 5 = 11",
+          "description_unflip": "Solusyonan para sa x",
+          "description_flip": "2x = 6, x = 3",
+          "description": ""
+        },
+        {
+          "slide": 17,
+          "card_mode": "flippable",
+          "heading": "Halimbawa: Payakin ang Alhebraikong Pahayag",
+          "subheading": "2x + 3y - x - 2y",
+          "description_unflip": "Payakin ang pahayag",
+          "description_flip": "x + y",
+          "description": ""
+        },
+        {
+          "slide": 18,
+          "card_mode": "static",
+          "heading": "Mga Karaniwang Maling Pag-unawa",
+          "subheading": "Ayos ng mga Operasyon",
+          "description": "Be careful when evaluating expressions with multiple operations. Follow the order of operations to avoid mistakes.",
+          "description_unflip": "",
+          "description_flip": ""
+        },
+        {
+          "slide": 19,
+          "card_mode": "flippable",
+          "heading": "Halimbawa: Iwasan ang Karaniwang Maling Pag-unawa",
+          "subheading": "18 ÷ 3 + 4",
+          "description_unflip": "Pagyamanin ang pahayag",
+          "description_flip": "18 ÷ 3 = 6, 6 + 4 = 10",
+          "description": ""
+        },
+        {
+          "slide": 20,
+          "card_mode": "static",
+          "heading": "Mga Praktikal na Aplikasyon",
+          "subheading": "Mga Linyar na Ekasyon at Alhebraikong Pahayag",
+          "description": "Linear equations and algebraic expressions are used to model real-world situations, such as age/distance problems and financial transactions.",
+          "description_unflip": "",
+          "description_flip": ""
+        },
+        {
+          "slide": 21,
+          "card_mode": "flippable",
+          "heading": "Halimbawa: Praktikal na Aplikasyon",
+          "subheading": "Ang isang panaderiya ay nagbebenta ng 250 tinapay sa $2 bawat isa",
+          "description_unflip": "Hanapin ang kabuuang kita",
+          "description_flip": "250 * $2 = $500",
+          "description": ""
+        },
+        {
+          "slide": 22,
+          "card_mode": "static",
+          "heading": "Komprehensibong Repasyo",
+          "subheading": "Mga Linyar na Ekasyon, Alhebraikong Pahayag, at mga Problema sa Edad/Distansya",
+          "description": "Repasuhin at mag-ehersisyo sa pag-solusyon sa mga linyar na ekasyon, mga alhebraikong pahayag, at mga problema sa edad/distansya.",
+          "description_unflip": "",
+          "description_flip": ""
+        },
+        {
+          "slide": 23,
+          "card_mode": "flippable",
+          "heading": "Halimbawa: Komprehensibong Repasyo",
+          "subheading": "Solusyonan ang linyar na ekasyon: x + 2 = 7",
+          "description_unflip": "Solusyonan para sa x",
+          "description_flip": "x = 5",
+          "description": ""
+        },
+        {
+          "slide": 24,
+          "card_mode": "flippable",
+          "heading": "Halimbawa: Komprehensibong Repasyo",
+          "subheading": "Payakin ang alhebraikong pahayag: 2x + 3y - x - 2y",
+          "description_unflip": "Payakin ang pahayag",
+          "description_flip": "x + y",
+          "description": ""
+        },
+        {
+          "slide": 25,
+          "card_mode": "static",
+          "heading": "Kongklusyon",
+          "subheading": "Komprehensibong Repasyo sa Matematika sa Grade 3",
+          "description": "Ang komprehensibong repasyong ito ay sumasaklaw sa mga linyar na ekasyon, mga alhebraikong pahayag, at mga problema sa edad/distansya. Mag-ehersisyo at repasuhin ang mga konseptong ito upang mahusay ang Matematika sa Grade 3.",
+          "description_unflip": "",
+          "description_flip": ""
+        }
+      ]
+    },
+    "Cebuano": {
+      "id": "fc-6a5a9730",
+      "title": "Grade 3 Mathematics Comprehensive Review",
+      "subject": "Mathematics",
+      "grade": "Grade 3",
+      "created_at": "2026-07-29T04:37:54.394448",
+      "slides": [
+        {
+          "slide": 1,
+          "card_mode": "static",
+          "heading": "Pagpasok sa mga Matematikal na Ekspresyon",
+          "subheading": "Kahanay sa mga Operasyon",
+          "description": "When evaluating mathematical expressions, perform operations in this strict order: P/B (Parentheses/Brackets), E/O (Exponents/Orders), MD (Multiplication and Division), and AS (Addition and Subtraction).",
+          "description_unflip": "",
+          "description_flip": ""
+        },
+        {
+          "slide": 2,
+          "card_mode": "static",
+          "heading": "Kahanay sa mga Operasyon",
+          "subheading": "P/B: Tukod/Parehas",
+          "description": "Evaluate expressions inside parentheses or brackets first, starting from the innermost.",
+          "description_unflip": "",
+          "description_flip": ""
+        },
+        {
+          "slide": 3,
+          "card_mode": "static",
+          "heading": "Kahanay sa mga Operasyon",
+          "subheading": "E/O: Ekspresyon/Pagkakasunod-sunod",
+          "description": "Evaluate exponents and orders (powers, square roots) next.",
+          "description_unflip": "",
+          "description_flip": ""
+        },
+        {
+          "slide": 4,
+          "card_mode": "static",
+          "heading": "Kahanay sa mga Operasyon",
+          "subheading": "MD: Pagpaparami at Pagbabawas",
+          "description": "Evaluate multiplication and division operations from left to right.",
+          "description_unflip": "",
+          "description_flip": ""
+        },
+        {
+          "slide": 5,
+          "card_mode": "static",
+          "heading": "Kahanay sa mga Operasyon",
+          "subheading": "AS: Pagdaragdag at Pagbawas",
+          "description": "Finally, evaluate addition and subtraction operations from left to right.",
+          "description_unflip": "",
+          "description_flip": ""
+        },
+        {
+          "slide": 6,
+          "card_mode": "flippable",
+          "heading": "Halimbawa: Payakan ang Ekspresyon",
+          "subheading": "2 * 4 = 8, 3 * (-2) * 3 = -18",
+          "description_unflip": "Payakan ang ekspresyon: 8 - (-18) + 5",
+          "description_flip": "8 + 18 + 5 = 31",
+          "description": ""
+        },
+        {
+          "slide": 7,
+          "card_mode": "static",
+          "heading": "Pagpasok sa mga Linayang Ekasyon",
+          "subheading": "Ang Ginintuang Kasabihan sa mga Ekasyon",
+          "description": "Whatever operation you perform on one side of an equation, you must perform on the other side to keep the equation balanced.",
+          "description_unflip": "",
+          "description_flip": ""
+        },
+        {
+          "slide": 8,
+          "card_mode": "flippable",
+          "heading": "Halimbawa: Solusyonan ang Linayang Ekasyon",
+          "subheading": "3x + 3 = 48",
+          "description_unflip": "Solusyonan para sa x",
+          "description_flip": "3x = 45, x = 15",
+          "description": ""
+        },
+        {
+          "slide": 9,
+          "card_mode": "static",
+          "heading": "Pagpasok sa mga Alhebraikong Ekspresyon",
+          "subheading": "Mga Katulad na mga Terminolohiya",
+          "description": "Like terms are terms that have the exact same variable parts raised to the exact same exponents. Only coefficients can differ.",
+          "description_unflip": "",
+          "description_flip": ""
+        },
+        {
+          "slide": 10,
+          "card_mode": "flippable",
+          "heading": "Halimbawa: Tukoyin ang mga Katulad na mga Terminolohiya",
+          "subheading": "5x + 3y - 2x + 8y - 4",
+          "description_unflip": "Tukoyin ang mga katulad na mga terminolohiya at payakan",
+          "description_flip": "(5x - 2x) + (3y + 8y) - 4 = 3x + 11y - 4",
+          "description": ""
+        },
+        {
+          "slide": 11,
+          "card_mode": "static",
+          "heading": "Pagpapalawak at Pagpapayak sa mga Ginagamit ng Distributive Property",
+          "subheading": "Halimbawa: Payakan ang Ekspresyon",
+          "description": "Payakan ang ekspresyon: 3(2x - 4) - 2(x + 5) gamit ang distributive property.",
+          "description_unflip": "",
+          "description_flip": ""
+        },
+        {
+          "slide": 12,
+          "card_mode": "flippable",
+          "heading": "Halimbawa: Payakan ang Ekspresyon",
+          "subheading": "3(2x - 4) - 2(x + 5)",
+          "description_unflip": "Payakan ang ekspresyon",
+          "description_flip": "6x - 12 - 2x - 10 = 4x - 22",
+          "description": ""
+        },
+        {
+          "slide": 13,
+          "card_mode": "static",
+          "heading": "Mga Problema sa Edad/Distansya",
+          "subheading": "Pormula sa Distansya",
+          "description": "Distance = Rate * Time (D = r * t)",
+          "description_unflip": "",
+          "description_flip": ""
+        },
+        {
+          "slide": 14,
+          "card_mode": "flippable",
+          "heading": "Halimbawa: Solusyonan ang Problema sa Edad/Distansya",
+          "subheading": "Ang isang kotse ay tumatakbo sa 60 mph sa loob ng t oras at nakatakbo ng 240 milya",
+          "description_unflip": "Solusyonan para sa t",
+          "description_flip": "60t = 240, t = 4 oras",
+          "description": ""
+        },
+        {
+          "slide": 15,
+          "card_mode": "static",
+          "heading": "Repasuhin ang mga Ehersisyo at Mga Solusyon sa Hakbang-hakbang",
+          "subheading": "Mga Problema sa Pag-eensayo",
+          "description": "Mag-ehersisyo sa pag-solusyon sa mga linayang ekasyon, mga alhebraikong ekspresyon, at mga problema sa edad/distansya.",
+          "description_unflip": "",
+          "description_flip": ""
+        },
+        {
+          "slide": 16,
+          "card_mode": "flippable",
+          "heading": "Halimbawa: Solusyonan ang Linayang Ekasyon",
+          "subheading": "2x + 5 = 11",
+          "description_unflip": "Solusyonan para sa x",
+          "description_flip": "2x = 6, x = 3",
+          "description": ""
+        },
+        {
+          "slide": 17,
+          "card_mode": "flippable",
+          "heading": "Halimbawa: Payakan ang Alhebraikong Ekspresyon",
+          "subheading": "2x + 3y - x - 2y",
+          "description_unflip": "Payakan ang ekspresyon",
+          "description_flip": "x + y",
+          "description": ""
+        },
+        {
+          "slide": 18,
+          "card_mode": "static",
+          "heading": "Mga Karaniwang Maling Pag-iisip",
+          "subheading": "Kahanay sa mga Operasyon",
+          "description": "Mag-ingat sa pag-evaluate ng mga ekspresyon na may maraming operasyon. Sundin ang kahanay sa mga operasyon upang maiwasan ang mga kamali.",
+          "description_unflip": "",
+          "description_flip": ""
+        },
+        {
+          "slide": 19,
+          "card_mode": "flippable",
+          "heading": "Halimbawa: Iwasan ang Karaniwang Maling Pag-iisip",
+          "subheading": "18 ÷ 3 + 4",
+          "description_unflip": "Evaluate the expression",
+          "description_flip": "18 ÷ 3 = 6, 6 + 4 = 10",
+          "description": ""
+        },
+        {
+          "slide": 20,
+          "card_mode": "static",
+          "heading": "Mga Praktikal na Aplikasyon",
+          "subheading": "Mga Linayang Ekasyon at Alhebraikong Ekspresyon",
+          "description": "Linear equations and algebraic expressions are used to model real-world situations, such as age/distance problems and financial transactions.",
+          "description_unflip": "",
+          "description_flip": ""
+        },
+        {
+          "slide": 21,
+          "card_mode": "flippable",
+          "heading": "Halimbawa: Praktikal na Aplikasyon",
+          "subheading": "Ang isang bakery ay nagbebenta ng 250 tinapay na tinapay sa $2 bawat isa",
+          "description_unflip": "Hanapin ang kabuuang kita",
+          "description_flip": "250 * $2 = $500",
+          "description": ""
+        },
+        {
+          "slide": 22,
+          "card_mode": "static",
+          "heading": "Komprehensibong Repaso",
+          "subheading": "Mga Linayang Ekasyon, Alhebraikong Ekspresyon, at mga Problema sa Edad/Distansya",
+          "description": "Repasuhin at mag-ehersisyo sa pag-solusyon sa mga linayang ekasyon, mga alhebraikong ekspresyon, at mga problema sa edad/distansya.",
+          "description_unflip": "",
+          "description_flip": ""
+        },
+        {
+          "slide": 23,
+          "card_mode": "flippable",
+          "heading": "Halimbawa: Komprehensibong Repaso",
+          "subheading": "Solusyonan ang linayang ekasyon: x + 2 = 7",
+          "description_unflip": "Solusyonan para sa x",
+          "description_flip": "x = 5",
+          "description": ""
+        },
+        {
+          "slide": 24,
+          "card_mode": "flippable",
+          "heading": "Halimbawa: Komprehensibong Repaso",
+          "subheading": "Payakan ang alhebraikong ekspresyon: 2x + 3y - x - 2y",
+          "description_unflip": "Payakan ang ekspresyon",
+          "description_flip": "x + y",
+          "description": ""
+        },
+        {
+          "slide": 25,
+          "card_mode": "static",
+          "heading": "Kongklusyon",
+          "subheading": "Komprehensibong Repaso sa Grade 3 Mathematics",
+          "description": "Ang komprehensibong repasong ito ay sumasaklaw sa mga linayang ekasyon, mga alhebraikong ekspresyon, at mga problema sa edad/distansya. Mag-ehersisyo at repasuhin ang mga konseptong ito upang mahusay ang Grade 3 mathematics.",
+          "description_unflip": "",
+          "description_flip": ""
+        }
+      ]
+    }
+  }
+}

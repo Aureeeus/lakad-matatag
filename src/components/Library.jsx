@@ -1,12 +1,17 @@
-import { ChevronDown, Search, UploadCloud, Loader2, Download } from 'lucide-react';
+import { ChevronDown, Search, UploadCloud, Loader2, Download, ListChecks, Trash2, CheckSquare, Square } from 'lucide-react';
 import { useState, useRef, useEffect } from 'react';
 import { libraryMaterials } from '../data/mockData';
-import { uploadLearningMaterialApi, fetchIngestedMaterialsApi } from '../services/api';
+import { uploadLearningMaterialApi, fetchIngestedMaterialsApi, deleteLearningMaterialApi } from '../services/api';
+import ConfirmDialog from './ConfirmDialog';
 
 export default function Library() {
   const [subject, setSubject] = useState('All subjects');
   const [isUploading, setIsUploading] = useState(false);
   const [ingestedMaterials, setIngestedMaterials] = useState([]);
+  const [isSelectingMaterials, setIsSelectingMaterials] = useState(false);
+  const [selectedMaterialFilenames, setSelectedMaterialFilenames] = useState([]);
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+  const [isDeletingMaterials, setIsDeletingMaterials] = useState(false);
   const fileInputRef = useRef(null);
 
   const loadMaterials = async () => {
@@ -67,6 +72,35 @@ export default function Library() {
       document.body.removeChild(link);
       URL.revokeObjectURL(url);
     }
+  };
+
+  const toggleMaterialSelection = (filename) => {
+    setSelectedMaterialFilenames((current) => (
+      current.includes(filename)
+        ? current.filter((selectedFilename) => selectedFilename !== filename)
+        : [...current, filename]
+    ));
+  };
+
+  const toggleMaterialSelectionMode = () => {
+    setIsSelectingMaterials((current) => !current);
+    setSelectedMaterialFilenames([]);
+  };
+
+  const handleDeleteSelectedMaterials = async () => {
+    if (selectedMaterialFilenames.length === 0) return;
+    setIsDeletingMaterials(true);
+    const results = await Promise.all(selectedMaterialFilenames.map(deleteLearningMaterialApi));
+    setIsDeletingMaterials(false);
+    const failedResult = results.find((result) => result?.error);
+    if (failedResult) {
+      alert(failedResult.message);
+      return;
+    }
+    setSelectedMaterialFilenames([]);
+    setIsSelectingMaterials(false);
+    setShowDeleteConfirm(false);
+    await loadMaterials();
   };
 
   // Format uploaded materials into UI card format
@@ -152,6 +186,45 @@ export default function Library() {
         </div>
       </div>
 
+      {customMaterialCards.length > 0 && (
+        <section className="mb-5 flex flex-wrap items-center gap-3 border-b border-ink/10 pb-5">
+          <button
+            onClick={toggleMaterialSelectionMode}
+            className={`inline-flex items-center gap-2 rounded-xl border px-4 py-2.5 text-sm font-extrabold transition ${
+              isSelectingMaterials
+                ? 'border-teal-600 bg-teal-50 text-teal-800'
+                : 'border-ink/10 bg-paper text-ink/70 hover:bg-teal-50'
+            }`}
+          >
+            <ListChecks size={17} />
+            {isSelectingMaterials ? 'Cancel Selection' : 'Select Uploaded'}
+          </button>
+
+          {isSelectingMaterials && (
+            <>
+              <button
+                onClick={() => setSelectedMaterialFilenames(
+                  selectedMaterialFilenames.length === customMaterialCards.length
+                    ? []
+                    : customMaterialCards.map((material) => material.filename)
+                )}
+                className="text-sm font-extrabold text-teal-700 hover:text-teal-900"
+              >
+                {selectedMaterialFilenames.length === customMaterialCards.length ? 'Clear All' : 'Select All'}
+              </button>
+              <button
+                onClick={() => setShowDeleteConfirm(true)}
+                disabled={selectedMaterialFilenames.length === 0}
+                className="inline-flex items-center gap-2 rounded-xl bg-rose-600 px-4 py-2.5 text-sm font-extrabold text-white transition hover:bg-rose-700 disabled:cursor-not-allowed disabled:opacity-45"
+              >
+                <Trash2 size={17} />
+                Delete Selected ({selectedMaterialFilenames.length})
+              </button>
+            </>
+          )}
+        </section>
+      )}
+
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {shown.map((material) => (
           <div
@@ -173,22 +246,52 @@ export default function Library() {
                 >
                   {material.subject} · {material.grade}
                 </span>
+                {isSelectingMaterials && material.isUploaded && (
+                  <span className="shrink-0 text-teal-700" title={selectedMaterialFilenames.includes(material.filename) ? 'Selected' : 'Not selected'}>
+                    {selectedMaterialFilenames.includes(material.filename) ? <CheckSquare size={19} /> : <Square size={19} />}
+                  </span>
+                )}
               </div>
-              <h2 className="font-display text-xl leading-snug">{material.title}</h2>
+              <h2 className="break-words font-display text-xl leading-snug">{material.title}</h2>
               <p className="mt-2 text-xs font-extrabold text-ink/45">{material.code}</p>
             </div>
             <div className="mt-5 pt-3 border-t border-ink/5 flex items-center justify-end">
               <button
-                onClick={() => handleDownload(material)}
+                onClick={() => {
+                  if (isSelectingMaterials && material.isUploaded) {
+                    toggleMaterialSelection(material.filename);
+                  } else {
+                    handleDownload(material);
+                  }
+                }}
                 className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-teal-600 px-4 py-2.5 text-sm font-extrabold text-white transition hover:bg-teal-700 shadow-soft"
               >
-                <Download size={16} />
-                Download Material
+                {isSelectingMaterials && material.isUploaded ? (
+                  <>
+                    {selectedMaterialFilenames.includes(material.filename) ? <CheckSquare size={16} /> : <Square size={16} />}
+                    {selectedMaterialFilenames.includes(material.filename) ? 'Selected' : 'Select Material'}
+                  </>
+                ) : (
+                  <>
+                    <Download size={16} />
+                    Download Material
+                  </>
+                )}
               </button>
             </div>
           </div>
         ))}
       </div>
+
+      <ConfirmDialog
+        isOpen={showDeleteConfirm}
+        title="Delete uploaded materials?"
+        message={`You are about to permanently delete ${selectedMaterialFilenames.length === 1 ? '1 uploaded material' : `${selectedMaterialFilenames.length} uploaded materials`}. This cannot be undone.`}
+        confirmLabel="Delete materials"
+        isConfirming={isDeletingMaterials}
+        onCancel={() => setShowDeleteConfirm(false)}
+        onConfirm={handleDeleteSelectedMaterials}
+      />
     </div>
   );
 }

@@ -83,7 +83,13 @@ class VectorRepository(ABC):
 
 class LanguageModelProvider(ABC):
     @abstractmethod
-    def generate_response(self, system_instruction: str, user_context: str) -> str:
+    def generate_response(
+        self,
+        system_instruction: str,
+        user_context: str,
+        response_format: Optional[Dict[str, Any]] = None,
+        max_tokens: Optional[int] = None,
+    ) -> str:
         """Generates LLM completion based on system instructions and user context."""
         pass
 
@@ -256,6 +262,31 @@ class LocalizedVectorRepository(VectorRepository):
 
         return list(sources.values())
 
+    def delete_documents_by_filename(self, filename: str) -> int:
+        original_count = len(self.documents)
+        self.documents = [
+            document
+            for document in self.documents
+            if document.get("metadata", {}).get("filename") != filename
+        ]
+        deleted_count = original_count - len(self.documents)
+        if deleted_count:
+            self._save_store()
+        return deleted_count
+
+    def delete_documents_by_material(self, identifier: str) -> int:
+        original_count = len(self.documents)
+        self.documents = [
+            document
+            for document in self.documents
+            if document.get("metadata", {}).get("filename") != identifier
+            and document.get("metadata", {}).get("source") != identifier
+        ]
+        deleted_count = original_count - len(self.documents)
+        if deleted_count:
+            self._save_store()
+        return deleted_count
+
 
 class GeminiLLMProvider(LanguageModelProvider):
     """Generates LLM responses using Google Gemini GenAI SDK with legacy fallback."""
@@ -277,7 +308,13 @@ class GeminiLLMProvider(LanguageModelProvider):
             except Exception as e:
                 print(f"[RAG] Failed to initialize Gemini LLM client: {e}")
 
-    def generate_response(self, system_instruction: str, user_context: str) -> str:
+    def generate_response(
+        self,
+        system_instruction: str,
+        user_context: str,
+        response_format: Optional[Dict[str, Any]] = None,
+        max_tokens: Optional[int] = None,
+    ) -> str:
         prompt = f"SYSTEM:\n{system_instruction}\n\nUSER:\n{user_context}"
         if self.client:
             try:
@@ -288,6 +325,7 @@ class GeminiLLMProvider(LanguageModelProvider):
                     config=types.GenerateContentConfig(
                         system_instruction=system_instruction,
                         temperature=0.7,
+                        max_output_tokens=max_tokens,
                     )
                 )
                 if response and response.text:
@@ -312,7 +350,13 @@ class TogetherLLMProvider(LanguageModelProvider):
         self.api_key = api_key or os.getenv("TOGETHER_API_KEY", "")
         self.model = model
 
-    def generate_response(self, system_instruction: str, user_context: str) -> str:
+    def generate_response(
+        self,
+        system_instruction: str,
+        user_context: str,
+        response_format: Optional[Dict[str, Any]] = None,
+        max_tokens: Optional[int] = None,
+    ) -> str:
         import requests
         
         url = "https://api.together.xyz/v1/chat/completions"
@@ -328,9 +372,14 @@ class TogetherLLMProvider(LanguageModelProvider):
             ],
             "temperature": 0.7
         }
+        if response_format:
+            payload["response_format"] = response_format
+            payload["temperature"] = 0.2
+        if max_tokens:
+            payload["max_tokens"] = max_tokens
 
         try:
-            response = requests.post(url, headers=headers, json=payload, timeout=30)
+            response = requests.post(url, headers=headers, json=payload, timeout=120)
             response.raise_for_status()
             data = response.json()
             return data["choices"][0]["message"]["content"]

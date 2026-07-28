@@ -97,6 +97,30 @@ export async function generateFlashcardsApi(payload) {
   }
 }
 
+export async function translateFlashcardDeckApi(filename, language) {
+  try {
+    const res = await fetch(`${API_BASE_URL}/flashcards/${encodeURIComponent(filename)}/translations/${encodeURIComponent(language)}`, {
+      method: 'POST',
+    });
+    if (res.ok) return await res.json();
+    const err = await res.json().catch(() => ({}));
+    return { error: true, message: err.detail || 'Deck translation failed.' };
+  } catch (e) {
+    return { error: true, message: 'Backend server offline or unreachable.' };
+  }
+}
+
+export async function deleteFlashcardDeckApi(filename) {
+  try {
+    const res = await fetch(`${API_BASE_URL}/flashcards/${encodeURIComponent(filename)}`, { method: 'DELETE' });
+    if (res.ok) return null;
+    const err = await res.json().catch(() => ({}));
+    return { error: true, message: err.detail || 'Deck deletion failed.' };
+  } catch (e) {
+    return { error: true, message: 'Backend server offline or unreachable.' };
+  }
+}
+
 // ── Library ─────────────────────────────────────────────────────────────────
 export async function uploadLearningMaterialApi(file, title) {
   try {
@@ -127,6 +151,17 @@ export async function fetchIngestedMaterialsApi() {
     console.warn('[API] fetchIngestedMaterialsApi offline:', e);
   }
   return [];
+}
+
+export async function deleteLearningMaterialApi(filename) {
+  try {
+    const res = await fetch(`${API_BASE_URL}/library/materials/${encodeURIComponent(filename)}`, { method: 'DELETE' });
+    if (res.ok) return null;
+    const err = await res.json().catch(() => ({}));
+    return { error: true, message: err.detail || 'Material deletion failed.' };
+  } catch (e) {
+    return { error: true, message: 'Backend server offline or unreachable.' };
+  }
 }
 
 export function getMaterialDownloadUrl(filename) {

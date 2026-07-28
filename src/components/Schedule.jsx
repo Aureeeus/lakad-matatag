@@ -8,6 +8,7 @@ import {
   fetchSchedules, fetchScheduleById,
   generateScheduleApi, updateScheduleApi, deleteScheduleApi
 } from '../services/api';
+import ConfirmDialog from './ConfirmDialog';
 
 // ── Colour tokens per pattern type (Soft, friendly visual design) ──────────────
 const PATTERN_STYLES = {
@@ -170,6 +171,8 @@ export default function Schedule() {
 
   // Schedule selector
   const [activeId, setActiveId]   = useState('');
+  const [showDeleteScheduleConfirm, setShowDeleteScheduleConfirm] = useState(false);
+  const [isDeletingSchedule, setIsDeletingSchedule] = useState(false);
 
   // Data loading
   const loadAll = useCallback(async () => {
@@ -213,6 +216,17 @@ export default function Schedule() {
       `${updatedSchedule.schedule_id}.json`,
       updatedSchedule
     );
+  };
+
+  const handleDeleteSchedule = async () => {
+    if (!activeSchedule) return;
+    setIsDeletingSchedule(true);
+    await deleteScheduleApi(`${activeSchedule.schedule_id}.json`);
+    setIsDeletingSchedule(false);
+    setShowDeleteScheduleConfirm(false);
+    setActiveSchedule(null);
+    setActiveId('');
+    await loadAll();
   };
 
   // Generate schedule
@@ -484,6 +498,15 @@ export default function Schedule() {
           >
             <FileUp size={19} /> Generate AI Schedule
           </button>
+          {activeSchedule && (
+            <button
+              onClick={() => setShowDeleteScheduleConfirm(true)}
+              className="grid h-11 w-11 place-items-center rounded-xl border border-rose-200 bg-rose-50 text-rose-700 transition hover:bg-rose-100"
+              title="Delete current schedule"
+            >
+              <Trash2 size={18} />
+            </button>
+          )}
         </div>
       </header>
 
@@ -1005,6 +1028,16 @@ export default function Schedule() {
           </div>
         </div>
       )}
+
+      <ConfirmDialog
+        isOpen={showDeleteScheduleConfirm}
+        title="Delete this schedule?"
+        message="This permanently deletes the current schedule and all of its events. This cannot be undone."
+        confirmLabel="Delete schedule"
+        isConfirming={isDeletingSchedule}
+        onCancel={() => setShowDeleteScheduleConfirm(false)}
+        onConfirm={handleDeleteSchedule}
+      />
     </div>
   );
 }

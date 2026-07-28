@@ -1,5 +1,5 @@
 {
-  "title": "Introduction to Integrated Science \u2014 Grade 3",
+  "title": "Introduction to Integrated Science — Grade 3",
   "subject": "Science",
   "grade": "Grade 3",
   "slides": [
@@ -93,5 +93,241 @@
   ],
   "id": "fc-32706b91",
   "created_at": "2026-07-29T03:45:32.244851",
-  "retrieved_context_count": 4
+  "retrieved_context_count": 4,
+  "translations": {
+    "Tagalog": {
+      "id": "fc-32706b91",
+      "title": "Introduction to Integrated Science — Grade 3",
+      "subject": "Science",
+      "grade": "Grade 3",
+      "created_at": "2026-07-29T03:45:32.244851",
+      "slides": [
+        {
+          "slide": 1,
+          "card_mode": "static",
+          "heading": "Pakikilala sa Agham",
+          "subheading": "Ano ang Agham?",
+          "description": "Ang agham ay isang paraan ng pag-aaral tungkol sa mundo sa paligid natin sa pamamagitan ng pagmamasid, pagtatanong, at paghahanap ng mga sagot.",
+          "description_unflip": "",
+          "description_flip": ""
+        },
+        {
+          "slide": 2,
+          "card_mode": "static",
+          "heading": "Ang Metodong Siyentipiko",
+          "subheading": "Mga Hakbang upang Malutas ang mga Problema",
+          "description": "Ang metodong siyentipiko ay kasangkot sa paggawa ng mga pagmamasid, pagtatanong, paggawa ng mga hipotesis, pagdaraos ng mga eksperimento, at pagkuha ng mga konklusyon.",
+          "description_unflip": "",
+          "description_flip": ""
+        },
+        {
+          "slide": 3,
+          "card_mode": "static",
+          "heading": "Pagsukat sa Agham",
+          "subheading": "Kahalagahan ng mga Yunit",
+          "description": "Ang pagsukat ay isang mahalagang bahagi ng agham. Ginagamit natin ang mga yunit tulad ng metro, gramo, at segundo upang sukatin ang haba, masa, at oras.",
+          "description_unflip": "",
+          "description_flip": ""
+        },
+        {
+          "slide": 4,
+          "card_mode": "flippable",
+          "heading": "Ano ang Materya?",
+          "subheading": "Depinisyon",
+          "description_unflip": "Ang materya ay...",
+          "description_flip": "ang anumang may masa at kumakapit sa puwang sa pamamagitan ng pagkakaroon ng bolyum.",
+          "description": ""
+        },
+        {
+          "slide": 5,
+          "card_mode": "static",
+          "heading": "Mga Atom",
+          "subheading": "Mga Gusali ng Materya",
+          "description": "Ang mga atom ay ang maliliit na mga gusali ng materya. Hindi sila nakikita at binubuo ng mga proton, neutron, at electron.",
+          "description_unflip": "",
+          "description_flip": ""
+        },
+        {
+          "slide": 6,
+          "card_mode": "static",
+          "heading": "Galaw, Puwersa, at Enerhiya",
+          "subheading": "Mga Pangunahing Konsepto",
+          "description": "Ang galaw ay ang pagbabago ng posisyon ng isang bagay. Ang mga puwersa ay maaaring magdulot ng galaw o ihinto ito. Ang enerhiya ay ang kakayahan na gumawa ng trabaho.",
+          "description_unflip": "",
+          "description_flip": ""
+        },
+        {
+          "slide": 7,
+          "card_mode": "flippable",
+          "heading": "Unang Batas ni Newton",
+          "subheading": "Inertia",
+          "description_unflip": "Isang bagay na nakaparada...",
+          "description_flip": "nananatili sa pagkakaparada, at isang bagay na gumagalaw ay patuloy na gumagalaw sa isang konstanteng belosidad hangga't hindi maapektuhan ng isang di-balanse na panlabas na puwersa.",
+          "description": ""
+        },
+        {
+          "slide": 8,
+          "card_mode": "static",
+          "heading": "Mga Alon at Espektrong Elektromagnetiko",
+          "subheading": "Mga Uri ng Alon",
+          "description": "Ang mga alon ay naglilipat ng enerhiya nang hindi naglilipat ng materya. Mayroong dalawang pangunahing uri ng alon: transverse at longitudinal na alon.",
+          "description_unflip": "",
+          "description_flip": ""
+        },
+        {
+          "slide": 9,
+          "card_mode": "flippable",
+          "heading": "Espektrong Elektromagnetiko",
+          "subheading": "Mga Uri ng Radiasyon",
+          "description_unflip": "Ang espektrong elektromagnetiko ay kasama...",
+          "description_flip": "mga alon ng radyo, microwave, infrared, nakikita na liwanag, ultraviolet, X-ray, at gamma ray, na nakalista mula sa pinakamababang hanggang sa pinakamataas na frequency.",
+          "description": ""
+        },
+        {
+          "slide": 10,
+          "card_mode": "static",
+          "heading": "Mga Selula, Henetika, at Ekosistema",
+          "subheading": "Mga Pangunahing Konsepto sa Biyolohiya",
+          "description": "Ang mga selula ay ang mga pangunahing yunit ng buhay. Ang henetika ay ang pag-aaral ng pagmamana. Ang mga ekosistema ay ang mga pamayanan ng mga buhay at di-buhay na bagay na nakikipag-ugnayan sa bawat isa.",
+          "description_unflip": "",
+          "description_flip": ""
+        },
+        {
+          "slide": 11,
+          "card_mode": "static",
+          "heading": "Agham ng Lupa at Kalawakan",
+          "subheading": "Pakikilala",
+          "description": "Ang agham ng lupa at kalawakan ay kasangkot sa pag-aaral ng ating planeta at ng sansinukob. Kasama rito ang mga paksa tulad ng mga bato, mineral, at sistemang solar.",
+          "description_unflip": "",
+          "description_flip": ""
+        },
+        {
+          "slide": 12,
+          "card_mode": "static",
+          "heading": "Kongklusyon",
+          "subheading": "Repasong Pang-Agham",
+          "description": "Ang agham na pinagsama ay sumasaklaw sa isang malawak na hanay ng mga paksa, mula sa metodong siyentipiko hanggang sa agham ng lupa at kalawakan. Huwag kalimutan na magtanong, magmasid, at humahanap ng mga sagot upang matuto nang higit pa tungkol sa mundo sa paligid natin.",
+          "description_unflip": "",
+          "description_flip": ""
+        }
+      ]
+    },
+    "Ilonggo": {
+      "id": "fc-32706b91",
+      "title": "Introduction to Integrated Science — Grade 3",
+      "subject": "Science",
+      "grade": "Grade 3",
+      "created_at": "2026-07-29T03:45:32.244851",
+      "slides": [
+        {
+          "slide": 1,
+          "card_mode": "static",
+          "heading": "Pagpasulod sa Siyensya",
+          "subheading": "Ano ang Siyensya?",
+          "description": "Ang siyensya ay usa ka paagi sa pagkat-on mahungod sa kalibutan sa palibot nato pinaagi sa pagbantay, pagpangutana, ug pagpangita og tubag.",
+          "description_unflip": "",
+          "description_flip": ""
+        },
+        {
+          "slide": 2,
+          "card_mode": "static",
+          "heading": "Ang Metodong Siyentipiko",
+          "subheading": "Mga Hakbang sa Paglusod og Problema",
+          "description": "Ang metodong siyentipiko naglakip og pagbantay, pagpangutana, paghimo og hipotesis, pagpatakbao og eksperimento, ug pagkuha og konklusyon.",
+          "description_unflip": "",
+          "description_flip": ""
+        },
+        {
+          "slide": 3,
+          "card_mode": "static",
+          "heading": "Pagsukod sa Siyensya",
+          "subheading": "Ahensya sa mga Yunit",
+          "description": "Ang pagsukod ay usa ka mahinungdanong bahin sa siyensya. Nagamit kami og mga yunit nga metros, gramo, ug segundo aron makasukod og kahaba, kada, ug oras.",
+          "description_unflip": "",
+          "description_flip": ""
+        },
+        {
+          "slide": 4,
+          "card_mode": "flippable",
+          "heading": "Unsaon ang Materya?",
+          "subheading": "Depinisyon",
+          "description_unflip": "Ang materya ay...",
+          "description_flip": "ang tanan nga may kada ug nag-okupar og espasyo pinaagi sa pagkaayog volume.",
+          "description": ""
+        },
+        {
+          "slide": 5,
+          "card_mode": "static",
+          "heading": "Mga Atomo",
+          "subheading": "Mga Bloke sa Materya",
+          "description": "Ang mga atomo ay mga gamayng bloke sa materya. Dili sila makita ug gilangkoban og mga proton, neutron, ug electron.",
+          "description_unflip": "",
+          "description_flip": ""
+        },
+        {
+          "slide": 6,
+          "card_mode": "static",
+          "heading": "Molusyon, Puwersa, ug Enerhiya",
+          "subheading": "Mga Panggihananong Konsepto",
+          "description": "Ang molusyon ay ang pagbag-o og posisyon og usa ka bagay. Ang mga puwersa makahimo og molusyon o makapundo niini. Ang enerhiya ay ang abilidad sa pagtrabaho.",
+          "description_unflip": "",
+          "description_flip": ""
+        },
+        {
+          "slide": 7,
+          "card_mode": "flippable",
+          "heading": "Unang Balaod ni Newton",
+          "subheading": "Inersya",
+          "description_unflip": "Usa ka bagay nga nagsulod...",
+          "description_flip": "nagpabilin sa pagsulod, ug usa ka bagay nga nagkalihok nagpabilin sa pagkalihok sa usa ka konstanteng belosidad hangtud nga makabaton og usa ka dili-balanse nga puwersa gikan sa gawas.",
+          "description": ""
+        },
+        {
+          "slide": 8,
+          "card_mode": "static",
+          "heading": "Mga Alon ug Espektrong Elektromagnetiko",
+          "subheading": "Mga Klase sa Alon",
+          "description": "Ang mga alon naghatod og enerhiya dili naghatod og materya. May duha ka pangunahing klase sa alon: transverse ug longitudinal alon.",
+          "description_unflip": "",
+          "description_flip": ""
+        },
+        {
+          "slide": 9,
+          "card_mode": "flippable",
+          "heading": "Espektrong Elektromagnetiko",
+          "subheading": "Mga Klase sa Radyasyon",
+          "description_unflip": "Ang espektrong elektromagnetiko naglakip...",
+          "description_flip": "mga alon sa radyo, mikrowabo, infrared, biswal nga kahayag, ultrabiyoleta, X-ray, ug gamma ray, gikan sa pinakahabang binalyo hangtud sa pinakamaong binalyo.",
+          "description": ""
+        },
+        {
+          "slide": 10,
+          "card_mode": "static",
+          "heading": "Mga Selula, Henetika, ug Ekosistema",
+          "subheading": "Mga Panggihananong Konsepto sa Biyolohiya",
+          "description": "Ang mga selula ay mga panggihananong yunit sa kinabuhi. Ang henetika ay ang pag-aaral sa herensya. Ang mga ekosistema ay mga komunidad sa mga buhi ug dili-buhi nga nag-interactive sa usag usa.",
+          "description_unflip": "",
+          "description_flip": ""
+        },
+        {
+          "slide": 11,
+          "card_mode": "static",
+          "heading": "Siensya sa Kalibutan ug Kalangitan",
+          "subheading": "Pagpasulod",
+          "description": "Ang siensya sa kalibutan ug kalangitan naglakip og pag-aaral sa atong planeta ug sa kalangitan. Naglakip kini og mga paksa nga mga bato, minerales, ug solar system.",
+          "description_unflip": "",
+          "description_flip": ""
+        },
+        {
+          "slide": 12,
+          "card_mode": "static",
+          "heading": "Katapusan",
+          "subheading": "Rebyu sa Siyensya sa Kalibutan",
+          "description": "Ang siyensya sa kalibutan naglakip og usa ka halapad nga mga paksa, gikan sa metodong siyentipiko hangtud sa siensya sa kalibutan ug kalangitan. Gawas nga makahinumdom sa pagpangutana, pagbantay, ug pagpangita og tubag aron makakat-on og daghan mahungod sa kalibutan sa palibot nato.",
+          "description_unflip": "",
+          "description_flip": ""
+        }
+      ]
+    }
+  }
 }

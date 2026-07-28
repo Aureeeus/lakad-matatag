@@ -1,6 +1,7 @@
 import sys
 import os
 import json
+import re
 import uuid
 import datetime
 import io
@@ -337,6 +338,34 @@ def list_ingested_materials():
         print(f"Failed to list materials: {e}")
         return {"materials": []}
 
+@app.delete("/api/library/materials/{filename}")
+def delete_learning_material(filename: str):
+    material_identifier = Path(filename).name
+    if material_identifier != filename:
+        raise HTTPException(status_code=400, detail="Invalid material filename.")
+
+    file_path = MATERIALS_DIR / material_identifier
+    if not file_path.exists():
+        matches = [
+            candidate
+            for candidate in MATERIALS_DIR.iterdir()
+            if candidate.name.casefold() == material_identifier.casefold()
+        ]
+        if matches:
+            file_path = matches[0]
+
+    deleted_chunks = rag_vector_db.delete_documents_by_material(material_identifier)
+    if not file_path.exists() and not deleted_chunks:
+        raise HTTPException(status_code=404, detail="Learning material not found.")
+
+    if file_path.exists():
+        file_path.unlink()
+    return {
+        "message": "Learning material deleted.",
+        "filename": material_identifier,
+        "deleted_chunks": deleted_chunks,
+    }
+
 @app.get("/api/library/download/{filename}")
 def download_learning_material(filename: str):
     file_path = MATERIALS_DIR / filename
@@ -411,3 +440,145 @@ def get_flashcards(filename: str):
     if not path.exists():
         raise HTTPException(status_code=404, detail="Flashcard deck not found.")
     return json.loads(path.read_text(encoding="utf-8"))
+
+
+SUPPORTED_DECK_LANGUAGES = {"English", "Tagalog", "Cebuano", "Ilonggo"}
+TRANSLATED_DECK_FIELDS = ("id", "title", "subject", "grade", "created_at")
+
+
+def translate_deck(deck: Dict[str, Any], language: str) -> Dict[str, Any]:
+    source_slides = deck.get("slides", [])
+    translation_payload = [
+        {
+            "slide": slide.get("slide"),
+            "heading": slide.get("heading", ""),
+            "subheading": slide.get("subheading", ""),
+            "description": slide.get("description", ""),
+            "description_unflip": slide.get("description_unflip", ""),
+            "description_flip": slide.get("description_flip", ""),
+        }
+        for slide in source_slides
+    ]
+    system_instruction = (
+        "You are a precise Philippine education translator. Translate every non-empty string "
+        f"into {language}. Keep mathematical expressions, variable names, numbers, units, markdown, "
+        "and line breaks unchanged. Use clear, age-appropriate classroom language. Return only valid JSON "
+        "in this exact shape: {\"slides\": [{\"slide\": 1, \"heading\": \"...\", \"subheading\": \"...\", "
+        "\"description\": \"...\", \"description_unflip\": \"...\", \"description_flip\": \"...\"}]}. "
+        "Do not add commentary or markdown fences."
+    )
+    translation_schema = {
+        "type": "object",
+        "properties": {
+            "slides": {
+                "type": "array",
+                "items": {
+                    "type": "object",
+                    "properties": {
+                        "slide": {"type": "integer"},
+                        "heading": {"type": "string"},
+                        "subheading": {"type": "string"},
+                        "description": {"type": "string"},
+                        "description_unflip": {"type": "string"},
+                        "description_flip": {"type": "string"},
+                    },
+                    "required": [
+                        "slide",
+                        "heading",
+                        "subheading",
+                        "description",
+                        "description_unflip",
+                        "description_flip",
+                    ],
+                    "additionalProperties": False,
+                },
+            },
+        },
+        "required": ["slides"],
+        "additionalProperties": False,
+    }
+    response = curriculum_engine.llm.generate_response(
+        system_instruction,
+        json.dumps({"slides": translation_payload}, ensure_ascii=False),
+        response_format={
+            "type": "json_schema",
+            "json_schema": {
+                "name": "translated_flashcard_deck",
+                "schema": translation_schema,
+            },
+        },
+        max_tokens=8192,
+    )
+    if response.startswith("LLM Response Generation Fallback:"):
+        raise HTTPException(
+            status_code=503,
+            detail="AI translation service is unavailable. Check the Together AI API configuration and try again.",
+        )
+
+    cleaned_response = re.sub(r"^```(?:json)?\s*|\s*```$", "", response.strip())
+    try:
+        try:
+            translated_data = json.loads(cleaned_response)
+        except json.JSONDecodeError:
+            json_start = cleaned_response.find("{")
+            if json_start < 0:
+                raise
+            translated_data, _ = json.JSONDecoder().raw_decode(cleaned_response[json_start:])
+        translated_slides = translated_data["slides"]
+    except (json.JSONDecodeError, KeyError, TypeError) as exc:
+        raise HTTPException(status_code=502, detail="Translation service returned an invalid response.") from exc
+
+    if len(translated_slides) != len(source_slides):
+        raise HTTPException(status_code=502, detail="Translation service returned an incomplete deck.")
+
+    translated_deck = {
+        field: deck[field]
+        for field in TRANSLATED_DECK_FIELDS
+        if field in deck
+    }
+    translated_deck["slides"] = []
+    for source_slide, translated_slide in zip(source_slides, translated_slides):
+        translated_deck["slides"].append({
+            **source_slide,
+            "heading": translated_slide.get("heading", source_slide.get("heading", "")),
+            "subheading": translated_slide.get("subheading", source_slide.get("subheading", "")),
+            "description": translated_slide.get("description", source_slide.get("description", "")),
+            "description_unflip": translated_slide.get("description_unflip", source_slide.get("description_unflip", "")),
+            "description_flip": translated_slide.get("description_flip", source_slide.get("description_flip", "")),
+        })
+    return translated_deck
+
+
+@app.post("/api/flashcards/{filename}/translations/{language}")
+def get_or_create_flashcard_translation(filename: str, language: str):
+    if language not in SUPPORTED_DECK_LANGUAGES:
+        raise HTTPException(status_code=400, detail="Unsupported deck language.")
+
+    path = FLASHCARDS_DIR / filename
+    if not path.exists():
+        raise HTTPException(status_code=404, detail="Flashcard deck not found.")
+
+    deck = json.loads(path.read_text(encoding="utf-8"))
+    if language == "English":
+        return {**deck, "language": language, "cached": True}
+
+    translations = deck.setdefault("translations", {})
+    if language not in translations:
+        translations[language] = translate_deck(deck, language)
+        serialized_deck = json.dumps(deck, indent=2, ensure_ascii=False)
+        path.write_text(serialized_deck, encoding="utf-8")
+
+    return {**translations[language], "language": language, "cached": language in translations}
+
+
+@app.delete("/api/flashcards/{filename}")
+def delete_flashcards(filename: str):
+    safe_filename = Path(filename).name
+    if safe_filename != filename:
+        raise HTTPException(status_code=400, detail="Invalid deck filename.")
+
+    path = FLASHCARDS_DIR / safe_filename
+    if not path.exists():
+        raise HTTPException(status_code=404, detail="Flashcard deck not found.")
+    path.unlink()
+    return {"message": "Flashcard deck deleted.", "filename": safe_filename}

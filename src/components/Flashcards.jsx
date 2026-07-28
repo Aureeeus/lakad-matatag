@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from 'react';
-import { Sparkles, Play, FileText, CheckSquare, Square, Plus, BookOpen, Layers, Search, RefreshCw, Filter } from 'lucide-react';
-import { fetchFlashcards, fetchFlashcardDeckByFilename, generateFlashcardsApi, fetchIngestedMaterialsApi } from '../services/api';
+import { Sparkles, Play, FileText, CheckSquare, Square, Layers, Search, RefreshCw, Filter, ListChecks, Trash2 } from 'lucide-react';
+import { fetchFlashcards, fetchFlashcardDeckByFilename, generateFlashcardsApi, fetchIngestedMaterialsApi, deleteFlashcardDeckApi } from '../services/api';
 import PresentationViewer from './PresentationViewer';
+import ConfirmDialog from './ConfirmDialog';
 
 // DepEd BOW Checklist Items for Quick Selection (Fallback)
 const fallbackBowChecklist = [
@@ -20,6 +21,10 @@ export default function Flashcards() {
   const [activeDeck, setActiveDeck] = useState(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [subjectFilter, setSubjectFilter] = useState('All');
+  const [isSelectingDecks, setIsSelectingDecks] = useState(false);
+  const [selectedDeckFilenames, setSelectedDeckFilenames] = useState([]);
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+  const [isDeletingDecks, setIsDeletingDecks] = useState(false);
   
   const [availableMaterials, setAvailableMaterials] = useState(fallbackBowChecklist);
 
@@ -62,8 +67,37 @@ export default function Flashcards() {
   const handleOpenDeck = async (filename) => {
     const deck = await fetchFlashcardDeckByFilename(filename);
     if (deck) {
-      setActiveDeck(deck);
+      setActiveDeck({ ...deck, filename });
     }
+  };
+
+  const toggleDeckSelection = (filename) => {
+    setSelectedDeckFilenames((current) => (
+      current.includes(filename)
+        ? current.filter((selectedFilename) => selectedFilename !== filename)
+        : [...current, filename]
+    ));
+  };
+
+  const toggleDeckSelectionMode = () => {
+    setIsSelectingDecks((current) => !current);
+    setSelectedDeckFilenames([]);
+  };
+
+  const handleDeleteSelectedDecks = async () => {
+    if (selectedDeckFilenames.length === 0) return;
+    setIsDeletingDecks(true);
+    const results = await Promise.all(selectedDeckFilenames.map(deleteFlashcardDeckApi));
+    setIsDeletingDecks(false);
+    const failedResult = results.find((result) => result?.error);
+    if (failedResult) {
+      alert(failedResult.message);
+      return;
+    }
+    setSelectedDeckFilenames([]);
+    setIsSelectingDecks(false);
+    setShowDeleteConfirm(false);
+    await loadFiles();
   };
 
   const toggleMaterialSelect = (title) => {
@@ -95,7 +129,7 @@ export default function Flashcards() {
     // Refresh files and immediately launch presentation mode
     await loadFiles();
     if (newDeck) {
-      setActiveDeck(newDeck);
+      setActiveDeck({ ...newDeck, filename: `${newDeck.id}.json` });
     }
   };
 
@@ -171,6 +205,43 @@ export default function Flashcards() {
         </div>
       </section>
 
+      {filteredFiles.length > 0 && (
+        <section className="mb-5 flex flex-wrap items-center gap-3 border-b border-ink/10 pb-5">
+          <button
+            onClick={toggleDeckSelectionMode}
+            className={`inline-flex items-center gap-2 rounded-xl border px-4 py-2.5 text-sm font-extrabold transition ${
+              isSelectingDecks
+                ? 'border-teal-600 bg-teal-50 text-teal-800'
+                : 'border-ink/10 bg-paper text-ink/70 hover:bg-teal-50'
+            }`}
+          >
+            <ListChecks size={17} />
+            {isSelectingDecks ? 'Cancel Selection' : 'Select Decks'}
+          </button>
+
+          {isSelectingDecks && (
+            <>
+              <button
+                onClick={() => setSelectedDeckFilenames(
+                  selectedDeckFilenames.length === filteredFiles.length ? [] : filteredFiles.map((file) => file.filename)
+                )}
+                className="text-sm font-extrabold text-teal-700 hover:text-teal-900"
+              >
+                {selectedDeckFilenames.length === filteredFiles.length ? 'Clear All' : 'Select All'}
+              </button>
+              <button
+                onClick={() => setShowDeleteConfirm(true)}
+                disabled={selectedDeckFilenames.length === 0}
+                className="inline-flex items-center gap-2 rounded-xl bg-rose-600 px-4 py-2.5 text-sm font-extrabold text-white transition hover:bg-rose-700 disabled:cursor-not-allowed disabled:opacity-45"
+              >
+                <Trash2 size={17} />
+                Delete Selected ({selectedDeckFilenames.length})
+              </button>
+            </>
+          )}
+        </section>
+      )}
+
       {/* File List Grid */}
       {loading ? (
         <div className="py-20 text-center text-ink/50 font-semibold">
@@ -189,8 +260,12 @@ export default function Flashcards() {
           {filteredFiles.map((file) => (
             <article
               key={file.filename}
-              onClick={() => handleOpenDeck(file.filename)}
-              className="group cursor-pointer flex flex-col justify-between rounded-2xl border border-ink/10 bg-paper p-6 shadow-soft hover:border-teal-500 hover:shadow-lift transition-all duration-200"
+              onClick={() => isSelectingDecks ? toggleDeckSelection(file.filename) : handleOpenDeck(file.filename)}
+              className={`group cursor-pointer flex flex-col justify-between rounded-2xl border bg-paper p-6 shadow-soft transition-all duration-200 ${
+                selectedDeckFilenames.includes(file.filename)
+                  ? 'border-teal-600 ring-2 ring-teal-200'
+                  : 'border-ink/10 hover:border-teal-500 hover:shadow-lift'
+              }`}
             >
               <div>
                 <div className="flex items-center justify-between">
@@ -201,6 +276,13 @@ export default function Flashcards() {
                     {file.grade}
                   </span>
                 </div>
+
+                {isSelectingDecks && (
+                  <div className="mt-3 inline-flex items-center gap-1.5 text-xs font-extrabold text-teal-700">
+                    {selectedDeckFilenames.includes(file.filename) ? <CheckSquare size={16} /> : <Square size={16} />}
+                    {selectedDeckFilenames.includes(file.filename) ? 'Selected' : 'Select deck'}
+                  </div>
+                )}
 
                 <h3 className="mt-4 font-display text-xl text-ink group-hover:text-teal-700 transition">
                   {file.title}
@@ -215,7 +297,7 @@ export default function Flashcards() {
 
                 <span className="inline-flex items-center gap-1 text-xs font-extrabold text-teal-600 group-hover:translate-x-0.5 transition">
                   <Play size={14} className="fill-teal-600" />
-                  Start Deck
+                  {isSelectingDecks ? 'Select Deck' : 'Start Deck'}
                 </span>
               </div>
             </article>
@@ -372,6 +454,16 @@ export default function Flashcards() {
           onClose={() => setActiveDeck(null)}
         />
       )}
+
+      <ConfirmDialog
+        isOpen={showDeleteConfirm}
+        title="Delete flashcard decks?"
+        message={`You are about to permanently delete ${selectedDeckFilenames.length === 1 ? '1 deck' : `${selectedDeckFilenames.length} decks`}. This cannot be undone.`}
+        confirmLabel="Delete decks"
+        isConfirming={isDeletingDecks}
+        onCancel={() => setShowDeleteConfirm(false)}
+        onConfirm={handleDeleteSelectedDecks}
+      />
     </div>
   );
 }

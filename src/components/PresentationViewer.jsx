@@ -1,15 +1,43 @@
 import React, { useState, useEffect } from 'react';
-import { ChevronLeft, ChevronRight, X, Maximize2, Minimize2, RotateCw, BookOpen, HelpCircle } from 'lucide-react';
+import { ChevronLeft, ChevronRight, X, Maximize2, Minimize2, RotateCw, BookOpen, HelpCircle, Languages, Loader2 } from 'lucide-react';
 import MathText from './MathText';
+import { translateFlashcardDeckApi } from '../services/api';
 
 export default function PresentationViewer({ deck, onClose }) {
+  const [displayedDeck, setDisplayedDeck] = useState(deck);
   const [currentSlideIndex, setCurrentSlideIndex] = useState(0);
   const [isFlipped, setIsFlipped] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
+  const [selectedLanguage, setSelectedLanguage] = useState(deck?.language || 'English');
+  const [isTranslating, setIsTranslating] = useState(false);
 
-  const slides = deck?.slides || [];
+  const slides = displayedDeck?.slides || [];
   const currentSlide = slides[currentSlideIndex] || {};
   const totalSlides = slides.length;
+
+  useEffect(() => {
+    setDisplayedDeck(deck);
+    setSelectedLanguage(deck?.language || 'English');
+    setCurrentSlideIndex(0);
+    setIsFlipped(false);
+  }, [deck]);
+
+  const handleLanguageChange = async (event) => {
+    const language = event.target.value;
+    if (language === selectedLanguage || !deck?.filename) return;
+
+    setIsTranslating(true);
+    const translatedDeck = await translateFlashcardDeckApi(deck.filename, language);
+    setIsTranslating(false);
+    if (translatedDeck?.error) {
+      alert(translatedDeck.message);
+      return;
+    }
+    setDisplayedDeck({ ...translatedDeck, filename: deck.filename });
+    setSelectedLanguage(language);
+    setCurrentSlideIndex(0);
+    setIsFlipped(false);
+  };
 
   const handleNext = () => {
     if (currentSlideIndex < totalSlides - 1) {
@@ -69,14 +97,30 @@ export default function PresentationViewer({ deck, onClose }) {
       <header className="flex h-16 items-center justify-between border-b border-slate-800 bg-slate-900/90 px-6 backdrop-blur">
         <div className="flex items-center gap-3">
           <span className="rounded-lg bg-teal-500/20 px-3 py-1 text-xs font-bold text-teal-300 border border-teal-500/30">
-            {deck.subject || 'Material'} · {deck.grade || 'Deck'}
+            {displayedDeck.subject || 'Material'} · {displayedDeck.grade || 'Deck'}
           </span>
           <h2 className="font-display text-lg font-bold text-slate-100 truncate max-w-md sm:max-w-xl">
-            {deck.title}
+            {displayedDeck.title}
           </h2>
         </div>
         
         <div className="flex items-center gap-2">
+          <label className="relative inline-flex h-9 items-center gap-2 rounded-lg border border-slate-700 bg-slate-800/80 px-3 text-xs font-semibold text-slate-100">
+            {isTranslating ? <Loader2 size={16} className="animate-spin text-teal-300" /> : <Languages size={16} className="text-teal-300" />}
+            <span className="hidden md:inline">Deck language</span>
+            <select
+              value={selectedLanguage}
+              onChange={handleLanguageChange}
+              disabled={isTranslating}
+              aria-label="Deck language"
+              className="cursor-pointer bg-transparent pr-1 text-xs font-bold outline-none disabled:cursor-wait"
+            >
+              <option value="English" className="text-ink">English</option>
+              <option value="Tagalog" className="text-ink">Tagalog</option>
+              <option value="Cebuano" className="text-ink">Cebuano</option>
+              <option value="Ilonggo" className="text-ink">Ilonggo</option>
+            </select>
+          </label>
           <button
             onClick={toggleFullscreen}
             className="flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-800/80 px-3 py-1.5 text-xs font-semibold text-slate-200 hover:bg-slate-700 transition"
