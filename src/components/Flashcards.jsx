@@ -61,7 +61,16 @@ export default function Flashcards() {
   };
 
   useEffect(() => {
-    loadFiles();
+    loadFiles().then(() => {
+      // Auto-open a deck if redirected from Chat
+      const autoOpen = localStorage.getItem('autoOpenDeck');
+      if (autoOpen) {
+        localStorage.removeItem('autoOpenDeck');
+        fetchFlashcardDeckByFilename(autoOpen).then((deck) => {
+          if (deck) setActiveDeck(deck);
+        });
+      }
+    });
   }, []);
 
   const handleOpenDeck = async (filename) => {

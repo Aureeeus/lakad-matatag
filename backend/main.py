@@ -5,6 +5,8 @@ import re
 import uuid
 import datetime
 import io
+import re
+import requests
 from typing import List, Optional, Dict, Any
 from pathlib import Path
 from dotenv import load_dotenv
@@ -69,6 +71,18 @@ class FlashcardsRequest(BaseModel):
     subject: str = "Mathematics"
     grade_level: str = "Grade 3"
     duration: Optional[int] = 15
+
+
+class ChatMessage(BaseModel):
+    role: str  # "user" or "assistant"
+    text: str
+
+
+class ChatRequest(BaseModel):
+    message: str
+    history: Optional[List[ChatMessage]] = []
+    subject: str = "General"
+    grade_level: str = "Grade 3"
 
 
 # ===========================================================================
