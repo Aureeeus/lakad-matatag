@@ -1,0 +1,39 @@
+{
+  "id": "fc-pythagoras-math8",
+  "title": "Pythagorean Theorem & Right Triangles",
+  "subject": "Mathematics",
+  "grade": "Grade 8",
+  "created_at": "2026-07-28T14:30:00Z",
+  "slides": [
+    {
+      "slide": 1,
+      "card_mode": "static",
+      "heading": "Pythagorean Theorem",
+      "subheading": "Fundamental Formula",
+      "description": "To use the Pythagorean theorem: In any right-angled triangle, the area of the square whose side is the hypotenuse (the side opposite the right angle) is equal to the sum of the areas of the squares on the other two sides:\n\na² + b² = c²"
+    },
+    {
+      "slide": 2,
+      "card_mode": "flippable",
+      "heading": "Sample Problem 1",
+      "subheading": "Finding the Hypotenuse",
+      "description_unflip": "A right triangle has legs of length a = 6 cm and b = 8 cm. Calculate the length of the hypotenuse c.",
+      "description_flip": "c² = a² + b²\nc² = 6² + 8² = 36 + 64 = 100\nc = √100 = 10 cm."
+    },
+    {
+      "slide": 3,
+      "card_mode": "static",
+      "heading": "Pythagorean Triples",
+      "subheading": "Common Integers",
+      "description": "Pythagorean triples are sets of three positive integers (a, b, c) that perfectly satisfy a² + b² = c².\n• 3, 4, 5\n• 5, 12, 13\n• 8, 15, 17"
+    },
+    {
+      "slide": 4,
+      "card_mode": "flippable",
+      "heading": "Sample Problem 2",
+      "subheading": "Finding a Missing Leg",
+      "description_unflip": "A ladder 13 meters long leans against a vertical wall. If the base of the ladder is 5 meters from the wall, how high up the wall does the ladder reach?",
+      "description_flip": "Hypotenuse c = 13, Base b = 5.\na² + 5² = 13²\na² + 25 = 169\na² = 144 → a = √144 = 12 meters."
+    }
+  ]
+}

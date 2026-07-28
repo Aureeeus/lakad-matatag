@@ -1,0 +1,31 @@
+{
+  "id": "fc-31e18816",
+  "title": "States of Matter: Solid, Liquid, Gas",
+  "subject": "Science",
+  "grade": "Grade 3",
+  "created_at": "2026-07-28T23:43:07.787660",
+  "slides": [
+    {
+      "slide": 1,
+      "card_mode": "static",
+      "heading": "States of Matter: Solid, Liquid, Gas",
+      "subheading": "Scientific Observation",
+      "description": "Science relies on empirical observation, hypothesis testing, and analyzing natural phenomena systematic step-by-step."
+    },
+    {
+      "slide": 2,
+      "card_mode": "flippable",
+      "heading": "Science Check",
+      "subheading": "Concept Verification",
+      "description_unflip": "What is the process by which green plants turn sunlight, water, and carbon dioxide into food and oxygen?",
+      "description_flip": "Photosynthesis."
+    },
+    {
+      "slide": 3,
+      "card_mode": "static",
+      "heading": "Key Principles",
+      "subheading": "Scientific Method Steps",
+      "description": "1. Ask a question\n2. Do background research\n3. Construct a hypothesis\n4. Conduct experiment\n5. Analyze data & draw conclusion."
+    }
+  ]
+}

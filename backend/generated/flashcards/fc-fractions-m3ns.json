@@ -1,0 +1,46 @@
+{
+  "id": "fc-fractions-m3ns",
+  "title": "Fractions: Parts of a Whole",
+  "subject": "Mathematics",
+  "grade": "Grade 3",
+  "created_at": "2026-07-28T12:00:00Z",
+  "slides": [
+    {
+      "slide": 1,
+      "card_mode": "static",
+      "heading": "Understanding Fractions",
+      "subheading": "What is a Fraction?",
+      "description": "A fraction represents part of a whole quantity. The top number is the Numerator (how many parts we have) and the bottom number is the Denominator (total equal parts)."
+    },
+    {
+      "slide": 2,
+      "card_mode": "flippable",
+      "heading": "Practice Problem 1",
+      "subheading": "Identifying Numerator & Denominator",
+      "description_unflip": "In the fraction 3/8, which number is the denominator and what does it tell us?",
+      "description_flip": "8 is the denominator. It tells us that the whole object is divided into 8 equal parts."
+    },
+    {
+      "slide": 3,
+      "card_mode": "static",
+      "heading": "Proper vs Improper Fractions",
+      "subheading": "Comparing Values",
+      "description": "• Proper Fraction: Numerator is smaller than denominator (e.g., 2/5). Value is less than 1.\n• Improper Fraction: Numerator is equal to or greater than denominator (e.g., 7/4). Value is 1 or greater."
+    },
+    {
+      "slide": 4,
+      "card_mode": "flippable",
+      "heading": "Practice Problem 2",
+      "subheading": "Word Problem Application",
+      "description_unflip": "Juan cut an apple pie into 6 equal slices. He ate 2 slices. What fraction of the pie did Juan eat, and what fraction is left?",
+      "description_flip": "Juan ate 2/6 of the pie (or 1/3 simplified). The fraction left is 4/6 of the pie (or 2/3 simplified)."
+    },
+    {
+      "slide": 5,
+      "card_mode": "static",
+      "heading": "Equivalent Fractions",
+      "subheading": "Different Numbers, Same Amount",
+      "description": "Fractions that look different can represent the exact same value. For example, 1/2 is equal to 2/4 and 4/8."
+    }
+  ]
+}
