@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { CalendarDays, FileUp, Sparkles, Plus, Edit2, Save, Trash2, CheckCircle2, X, Clock, MapPin, Send, RefreshCw, Upload, FileText, Image as ImageIcon } from 'lucide-react';
+import { CalendarDays, ChevronLeft, ChevronRight, FileUp, Sparkles, Plus, Edit2, Save, Trash2, X, Clock, Send, RefreshCw, FileText, Image as ImageIcon } from 'lucide-react';
 import { fetchSchedules, fetchScheduleByFilename, generateScheduleApi, updateScheduleApi } from '../services/api';
 
 const typeStyles = {
@@ -16,6 +16,8 @@ export default function Schedule() {
   const [activeFilename, setActiveFilename] = useState('');
   const [activeSchedule, setActiveSchedule] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [calendarMonth, setCalendarMonth] = useState(new Date(2026, 6, 1));
+  const [selectedDate, setSelectedDate] = useState('');
 
   // Modal State
   const [showModal, setShowModal] = useState(false);
@@ -75,6 +77,14 @@ export default function Schedule() {
   useEffect(() => {
     loadAllSchedules();
   }, []);
+
+  useEffect(() => {
+    const startDate = activeSchedule?.school_year?.start_date;
+    if (startDate) {
+      setCalendarMonth(new Date(`${startDate}T00:00:00`));
+      setSelectedDate(startDate);
+    }
+  }, [activeSchedule?.id]);
 
   const handleSelectSchedule = async (filename) => {
     setActiveFilename(filename);
@@ -153,7 +163,13 @@ export default function Schedule() {
 
   const handleSaveItemEdit = async () => {
     if (!activeSchedule) return;
-    const updatedItems = activeSchedule.items.map((i) => (i.id === editingItemId ? { ...editForm } : i));
+    const normalizedEdit = {
+      ...editForm,
+      date_formatted: new Date(`${editForm.date}T00:00:00`).toLocaleDateString('en-US', {
+        month: '2-digit', day: '2-digit', year: '2-digit'
+      })
+    };
+    const updatedItems = activeSchedule.items.map((i) => (i.id === editingItemId ? normalizedEdit : i));
     const updatedSchedule = { ...activeSchedule, items: updatedItems };
 
     setActiveSchedule(updatedSchedule);
@@ -167,8 +183,8 @@ export default function Schedule() {
     if (!activeSchedule) return;
     const newItem = {
       id: `item-${Date.now()}`,
-      date: new Date().toISOString().split('T')[0],
-      date_formatted: new Date().toLocaleDateString('en-US', { month: '2-digit', day: '2-digit', year: '2-digit' }),
+      date: selectedDate || new Date().toISOString().split('T')[0],
+      date_formatted: new Date(`${selectedDate || new Date().toISOString().split('T')[0]}T00:00:00`).toLocaleDateString('en-US', { month: '2-digit', day: '2-digit', year: '2-digit' }),
       time_start: '01:30 PM',
       time_end: '02:30 PM',
       section: activeSchedule.section || '3-mabait',
@@ -217,6 +233,21 @@ export default function Schedule() {
   const showToast = (msg) => {
     setToastMessage(msg);
     setTimeout(() => setToastMessage(''), 4000);
+  };
+
+  const formatMonth = (date) => date.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+  const getDateKey = (date) => date.toISOString().slice(0, 10);
+  const getItemsForDate = (date) => activeSchedule?.items?.filter((item) => item.date === date) || [];
+  const changeMonth = (amount) => setCalendarMonth((month) => new Date(month.getFullYear(), month.getMonth() + amount, 1));
+  const calendarCells = () => {
+    const firstDay = new Date(calendarMonth.getFullYear(), calendarMonth.getMonth(), 1);
+    const firstGridDate = new Date(firstDay);
+    firstGridDate.setDate(firstGridDate.getDate() - firstDay.getDay());
+    return Array.from({ length: 42 }, (_, index) => {
+      const date = new Date(firstGridDate);
+      date.setDate(firstGridDate.getDate() + index);
+      return date;
+    });
   };
 
   return (
@@ -302,142 +333,70 @@ export default function Schedule() {
             </div>
           )}
 
-          {/* Interactive Schedule Table (Open for UI Editing) */}
+          {/* Calendar schedule with editable selected-day details */}
           {activeSchedule && activeSchedule.items ? (
-            <div className="overflow-hidden rounded-2xl border border-ink/10 bg-paper shadow-soft">
-              <div className="overflow-x-auto">
-                <table className="w-full text-left border-collapse">
-                  <thead>
-                    <tr className="border-b border-ink/10 bg-[#FBF8F0] text-xs font-extrabold uppercase tracking-wider text-ink/50">
-                      <th className="p-4">Date</th>
-                      <th className="p-4">Time Slot</th>
-                      <th className="p-4">Pattern / Activity</th>
-                      <th className="p-4">Topic / Competency</th>
-                      <th className="p-4">Section</th>
-                      <th className="p-4 text-right">Actions (UI Edit)</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-ink/5 text-sm">
-                    {activeSchedule.items.map((item) => {
-                      const isEditing = editingItemId === item.id;
-                      return (
-                        <tr key={item.id} className="hover:bg-slate-50/80 transition">
-                          {isEditing ? (
-                            <>
-                              <td className="p-3">
-                                <input
-                                  type="date"
-                                  value={editForm.date}
-                                  onChange={(e) => setEditForm({ ...editForm, date: e.target.value })}
-                                  className="w-full rounded-lg border border-teal-500 p-1.5 text-xs font-semibold"
-                                />
-                              </td>
-                              <td className="p-3">
-                                <div className="flex gap-1">
-                                  <input
-                                    type="text"
-                                    value={editForm.time_start}
-                                    onChange={(e) => setEditForm({ ...editForm, time_start: e.target.value })}
-                                    className="w-1/2 rounded border p-1 text-[11px]"
-                                    placeholder="1:30pm"
-                                  />
-                                  <input
-                                    type="text"
-                                    value={editForm.time_end}
-                                    onChange={(e) => setEditForm({ ...editForm, time_end: e.target.value })}
-                                    className="w-1/2 rounded border p-1 text-[11px]"
-                                    placeholder="2:30pm"
-                                  />
-                                </div>
-                              </td>
-                              <td className="p-3">
-                                <select
-                                  value={editForm.activity}
-                                  onChange={(e) => setEditForm({ ...editForm, activity: e.target.value })}
-                                  className="rounded-lg border border-teal-500 p-1.5 text-xs font-bold"
-                                >
-                                  <option value="discussion">discussion</option>
-                                  <option value="activity">activity</option>
-                                  <option value="quiz">quiz</option>
-                                  <option value="holiday">holiday</option>
-                                  <option value="event">event</option>
-                                </select>
-                              </td>
-                              <td className="p-3">
-                                <input
-                                  type="text"
-                                  value={editForm.topic}
-                                  onChange={(e) => setEditForm({ ...editForm, topic: e.target.value })}
-                                  className="w-full rounded-lg border border-teal-500 p-1.5 text-xs font-semibold"
-                                />
-                              </td>
-                              <td className="p-3">
-                                <input
-                                  type="text"
-                                  value={editForm.section}
-                                  onChange={(e) => setEditForm({ ...editForm, section: e.target.value })}
-                                  className="w-full rounded-lg border border-teal-500 p-1.5 text-xs font-semibold"
-                                />
-                              </td>
-                              <td className="p-3 text-right">
-                                <button
-                                  onClick={handleSaveItemEdit}
-                                  className="inline-flex items-center gap-1 rounded-lg bg-teal-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-teal-700"
-                                >
-                                  <Save size={14} /> Save
-                                </button>
-                              </td>
-                            </>
-                          ) : (
-                            <>
-                              <td className="p-4 font-semibold text-ink">
-                                <div className="font-bold text-ink/90">{item.date_formatted || item.date}</div>
-                                <div className="text-[11px] text-ink/40">{item.date}</div>
-                              </td>
-                              <td className="p-4 text-xs font-semibold text-ink/70">
-                                <div className="flex items-center gap-1">
-                                  <Clock size={12} className="text-teal-600" />
-                                  <span>{item.time_start} - {item.time_end}</span>
-                                </div>
-                              </td>
-                              <td className="p-4">
-                                <span className={`inline-block rounded-full border px-3 py-1 text-xs font-extrabold uppercase ${typeStyles[item.activity] || 'bg-gray-100'}`}>
-                                  {item.activity}
-                                </span>
-                              </td>
-                              <td className="p-4">
-                                <div className="font-extrabold text-ink">{item.topic}</div>
-                                {item.notes && <div className="text-xs text-ink/60 mt-0.5">{item.notes}</div>}
-                              </td>
-                              <td className="p-4 text-xs font-extrabold text-ink/70">
-                                {item.section}
-                              </td>
-                              <td className="p-4 text-right">
-                                <div className="flex items-center justify-end gap-2">
-                                  <button
-                                    onClick={() => handleStartEdit(item)}
-                                    className="rounded-lg p-1.5 text-ink/60 hover:bg-teal-50 hover:text-teal-700 transition"
-                                    title="Edit entry"
-                                  >
-                                    <Edit2 size={16} />
-                                  </button>
-                                  <button
-                                    onClick={() => handleDeleteItem(item.id)}
-                                    className="rounded-lg p-1.5 text-ink/40 hover:bg-rose-50 hover:text-rose-600 transition"
-                                    title="Delete entry"
-                                  >
-                                    <Trash2 size={16} />
-                                  </button>
-                                </div>
-                              </td>
-                            </>
-                          )}
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
+            <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_21rem]">
+              <section className="overflow-hidden rounded-2xl border border-ink/10 bg-paper shadow-soft">
+                <div className="flex items-center justify-between border-b border-ink/10 p-4">
+                  <div className="flex items-center gap-2 text-ink">
+                    <CalendarDays size={19} className="text-teal-600" />
+                    <h3 className="font-display text-xl">{formatMonth(calendarMonth)}</h3>
+                  </div>
+                  <div className="flex gap-1">
+                    <button onClick={() => changeMonth(-1)} title="Previous month" className="grid h-8 w-8 place-items-center rounded-lg text-ink/60 hover:bg-teal-50 hover:text-teal-700"><ChevronLeft size={18} /></button>
+                    <button onClick={() => changeMonth(1)} title="Next month" className="grid h-8 w-8 place-items-center rounded-lg text-ink/60 hover:bg-teal-50 hover:text-teal-700"><ChevronRight size={18} /></button>
+                  </div>
+                </div>
+                <div className="grid grid-cols-7 border-b border-ink/10 bg-[#FBF8F0] text-center text-[10px] font-extrabold uppercase tracking-wider text-ink/45">
+                  {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((day) => <div key={day} className="p-3">{day}</div>)}
+                </div>
+                <div className="grid grid-cols-7">
+                  {calendarCells().map((date) => {
+                    const dateKey = getDateKey(date);
+                    const dayItems = getItemsForDate(dateKey);
+                    const isCurrentMonth = date.getMonth() === calendarMonth.getMonth();
+                    const isSelected = selectedDate === dateKey;
+                    return (
+                      <button key={dateKey} onClick={() => setSelectedDate(dateKey)} className={`min-h-28 border-b border-r border-ink/5 p-2 text-left transition hover:bg-teal-50 ${!isCurrentMonth ? 'bg-slate-50/50 text-ink/30' : ''} ${isSelected ? 'bg-teal-50 ring-2 ring-inset ring-teal-500' : ''}`}>
+                        <span className={`grid h-6 w-6 place-items-center rounded-full text-xs font-extrabold ${isSelected ? 'bg-teal-600 text-white' : 'text-ink/70'}`}>{date.getDate()}</span>
+                        <div className="mt-1 space-y-1">
+                          {dayItems.slice(0, 3).map((item) => <span key={item.id} className={`block truncate rounded border px-1.5 py-0.5 text-[9px] font-extrabold uppercase ${typeStyles[item.activity] || 'bg-gray-100 text-gray-700 border-gray-200'}`}>{item.time_start} {item.activity}</span>)}
+                          {dayItems.length > 3 && <span className="text-[10px] font-bold text-ink/45">+{dayItems.length - 3} more</span>}
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </section>
+
+              <aside className="rounded-2xl border border-ink/10 bg-paper p-4 shadow-soft">
+                <div className="mb-4 flex items-start justify-between gap-3">
+                  <div>
+                    <p className="text-[10px] font-extrabold uppercase tracking-wider text-teal-600">Selected day</p>
+                    <h3 className="font-display text-xl text-ink">{selectedDate ? new Date(`${selectedDate}T00:00:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : 'Choose a date'}</h3>
+                  </div>
+                  <button onClick={handleAddItem} title="Add entry on selected date" className="grid h-9 w-9 place-items-center rounded-lg bg-teal-600 text-white hover:bg-teal-700"><Plus size={17} /></button>
+                </div>
+                <div className="space-y-3">
+                  {getItemsForDate(selectedDate).length === 0 ? <p className="py-8 text-center text-xs font-semibold text-ink/45">No entries planned for this date.</p> : getItemsForDate(selectedDate).map((item) => {
+                    const isEditing = editingItemId === item.id;
+                    return <div key={item.id} className="border-l-4 border-teal-500 bg-slate-50 p-3">
+                      {isEditing ? <div className="space-y-2">
+                        <input type="date" value={editForm.date} onChange={(e) => setEditForm({ ...editForm, date: e.target.value })} className="w-full border border-teal-500 bg-white p-1.5 text-xs" />
+                        <div className="grid grid-cols-2 gap-2"><input type="text" value={editForm.time_start} onChange={(e) => setEditForm({ ...editForm, time_start: e.target.value })} className="border border-teal-500 bg-white p-1.5 text-xs" /><input type="text" value={editForm.time_end} onChange={(e) => setEditForm({ ...editForm, time_end: e.target.value })} className="border border-teal-500 bg-white p-1.5 text-xs" /></div>
+                        <select value={editForm.activity} onChange={(e) => setEditForm({ ...editForm, activity: e.target.value })} className="w-full border border-teal-500 bg-white p-1.5 text-xs font-bold"><option value="discussion">Discussion</option><option value="activity">Activity</option><option value="quiz">Quiz</option><option value="holiday">Holiday</option><option value="event">Event</option></select>
+                        <input type="text" value={editForm.topic} onChange={(e) => setEditForm({ ...editForm, topic: e.target.value })} className="w-full border border-teal-500 bg-white p-1.5 text-xs" />
+                        <input type="text" value={editForm.section} onChange={(e) => setEditForm({ ...editForm, section: e.target.value })} className="w-full border border-teal-500 bg-white p-1.5 text-xs" />
+                        <button onClick={handleSaveItemEdit} className="inline-flex items-center gap-1 bg-teal-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-teal-700"><Save size={14} /> Save</button>
+                      </div> : <>
+                        <div className="flex items-start justify-between gap-2"><div><span className={`inline-block rounded-full border px-2 py-0.5 text-[10px] font-extrabold uppercase ${typeStyles[item.activity] || 'bg-gray-100'}`}>{item.activity}</span><p className="mt-2 text-sm font-extrabold text-ink">{item.topic}</p></div><div className="flex gap-1"><button onClick={() => handleStartEdit(item)} title="Edit entry" className="p-1 text-ink/60 hover:text-teal-700"><Edit2 size={15} /></button><button onClick={() => handleDeleteItem(item.id)} title="Delete entry" className="p-1 text-ink/45 hover:text-rose-600"><Trash2 size={15} /></button></div></div>
+                        <p className="mt-2 flex items-center gap-1 text-[11px] font-bold text-ink/55"><Clock size={12} />{item.time_start} - {item.time_end}</p>
+                        {item.notes && <p className="mt-1 text-[11px] text-ink/55">{item.notes}</p>}
+                      </>}
+                    </div>;
+                  })}
+                </div>
+              </aside>
             </div>
           ) : (
             <div className="p-12 text-center text-ink/50 bg-paper rounded-2xl border border-ink/10">

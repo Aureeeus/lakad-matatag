@@ -225,8 +225,9 @@ def generate_schedule_custom_algorithm(
 ) -> Dict[str, Any]:
     """
     Custom deterministic algorithm to mark all dates according to teacher's schedule.
-    Cycles through ['discussion', 'activity', 'quiz'] for each BOW lesson topic
-    until every lesson in BOW is tackled, adjusting for school calendar events.
+    Each BOW topic begins no earlier than its assigned week and follows the
+    discussion -> activity -> quiz pattern. Available teaching dates before the
+    next BOW week receive reinforcement discussions for the latest completed topic.
     Raises ValueError if bow_topics is empty.
     """
     if not bow_topics:
@@ -257,6 +258,11 @@ def generate_schedule_custom_algorithm(
     topic_idx = 0
     pattern_sequence = ["discussion", "activity", "quiz"]
     pattern_idx = 0
+    last_completed_topic = None
+
+    def bow_week_number(topic: Dict[str, Any]) -> int:
+        match = re.search(r"\d+", str(topic.get("week", "")))
+        return int(match.group()) if match else 1
 
     while curr <= end_dt and topic_idx < len(bow_topics):
         date_str = curr.strftime("%Y-%m-%d")
@@ -285,9 +291,21 @@ def generate_schedule_custom_algorithm(
             })
             item_counter += 1
         elif is_active_day:
-            # 2. Assign current topic with current activity pattern (discussion -> activity -> quiz)
+            school_week = ((curr - start_dt).days // 7) + 1
             current_topic = bow_topics[topic_idx]
-            activity_type = pattern_sequence[pattern_idx]
+            topic_week = bow_week_number(current_topic)
+
+            # Keep a completed topic active through the gap before the next BOW week.
+            if school_week < topic_week:
+                if not last_completed_topic:
+                    curr += datetime.timedelta(days=1)
+                    continue
+                current_topic = last_completed_topic
+                activity_type = "discussion"
+                is_reinforcement = True
+            else:
+                activity_type = pattern_sequence[pattern_idx]
+                is_reinforcement = False
             
             topic_name = current_topic.get("topic", f"Lesson {topic_idx + 1}")
             code = current_topic.get("code", f"BOW-{topic_idx + 1}")
@@ -299,6 +317,8 @@ def generate_schedule_custom_algorithm(
                 "activity": f"Hands-on student activity, group practice for {topic_name}",
                 "quiz": f"Formative check/quiz and evaluation for {topic_name}"
             }
+            if is_reinforcement:
+                notes_map["discussion"] = f"Reinforcement discussion and guided practice for {topic_name} before the next BOW week"
 
             items.append({
                 "id": f"item-{item_counter}",
@@ -316,10 +336,12 @@ def generate_schedule_custom_algorithm(
             })
             item_counter += 1
 
-            pattern_idx += 1
-            if pattern_idx >= len(pattern_sequence):
-                pattern_idx = 0
-                topic_idx += 1
+            if not is_reinforcement:
+                pattern_idx += 1
+                if pattern_idx >= len(pattern_sequence):
+                    pattern_idx = 0
+                    last_completed_topic = current_topic
+                    topic_idx += 1
 
         curr += datetime.timedelta(days=1)
 
