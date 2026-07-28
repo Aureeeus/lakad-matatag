@@ -4,6 +4,8 @@ import json
 import uuid
 import datetime
 import io
+import re
+import requests
 from typing import List, Optional, Dict, Any
 from pathlib import Path
 from dotenv import load_dotenv
@@ -68,6 +70,18 @@ class FlashcardsRequest(BaseModel):
     subject: str = "Mathematics"
     grade_level: str = "Grade 3"
     duration: Optional[int] = 15
+
+
+class ChatMessage(BaseModel):
+    role: str  # "user" or "assistant"
+    text: str
+
+
+class ChatRequest(BaseModel):
+    message: str
+    history: Optional[List[ChatMessage]] = []
+    subject: str = "General"
+    grade_level: str = "Grade 3"
 
 
 # ===========================================================================
@@ -411,3 +425,224 @@ def get_flashcards(filename: str):
     if not path.exists():
         raise HTTPException(status_code=404, detail="Flashcard deck not found.")
     return json.loads(path.read_text(encoding="utf-8"))
+
+
+# ===========================================================================
+# Web Search Utility (DuckDuckGo HTML fallback)
+# ===========================================================================
+from urllib.parse import unquote
+
+def search_web_ddg(query: str, max_results: int = 5) -> List[Dict[str, Any]]:
+    """Scrape DuckDuckGo HTML endpoint for search results."""
+    url = "https://html.duckduckgo.com/html/"
+    headers = {
+        "User-Agent": (
+            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
+            "AppleWebKit/537.36 (KHTML, like Gecko) "
+            "Chrome/110.0.0.0 Safari/537.36"
+        )
+    }
+    try:
+        resp = requests.get(url, headers=headers, params={"q": query}, timeout=10)
+        resp.raise_for_status()
+        html = resp.text
+
+        a_matches = re.findall(
+            r'<a[^>]*class="result__a"[^>]*href="([^"]*)"[^>]*>([\s\S]*?)</a>', html
+        )
+        snippet_matches = re.findall(
+            r'<a[^>]*class="result__snippet"[^>]*>([\s\S]*?)</a>', html
+        )
+
+        results: List[Dict[str, Any]] = []
+        for i in range(min(len(a_matches), len(snippet_matches), max_results)):
+            link, title_raw = a_matches[i]
+            snippet_raw = snippet_matches[i]
+
+            title = re.sub(r"<[^>]+>", "", title_raw).strip()
+            snippet = re.sub(r"<[^>]+>", "", snippet_raw).strip()
+
+            if "uddg=" in link:
+                link = unquote(link.split("uddg=")[1].split("&")[0])
+            elif link.startswith("//"):
+                link = "https:" + link
+
+            results.append({"title": title, "url": link, "snippet": snippet})
+        return results
+    except Exception as exc:
+        print(f"[Chat] Web search error: {exc}")
+        return []
+
+
+# ===========================================================================
+# POST /api/chat  – AI Chatbot with RAG + Web Search Fallback
+# ===========================================================================
+_FLASHCARD_KEYWORDS = [
+    "generate flashcard", "create flashcard", "make flashcard",
+    "generate a flashcard", "create a flashcard", "make a flashcard",
+    "generate flash card", "create flash card", "make flash card",
+    "generate learning material", "create learning material",
+    "make learning material", "generate a learning material",
+]
+
+RAG_SIMILARITY_THRESHOLD = 0.58
+
+
+@app.post("/api/chat")
+async def chat_endpoint(req: ChatRequest):
+    user_msg = req.message.strip()
+    if not user_msg:
+        raise HTTPException(status_code=400, detail="Message cannot be empty.")
+
+    lower_msg = user_msg.lower()
+
+    # ── 1. Intent: Generate Flashcards ──────────────────────────────────────
+    if any(kw in lower_msg for kw in _FLASHCARD_KEYWORDS):
+        # Strip the keyword prefix to extract the topic
+        topic = user_msg
+        for kw in _FLASHCARD_KEYWORDS:
+            if kw in lower_msg:
+                idx = lower_msg.index(kw) + len(kw)
+                remainder = user_msg[idx:].strip().lstrip(":").lstrip("about").lstrip("on").lstrip("for").strip()
+                if remainder:
+                    topic = remainder
+                break
+
+        teacher_input = {
+            "subject": req.subject,
+            "grade_level": req.grade_level,
+            "topic": topic,
+            "selected_materials": [],
+            "duration": 15,
+        }
+
+        try:
+            flashcards_data = curriculum_engine.generate_flashcards(teacher_input)
+            filepath = FLASHCARDS_DIR / f"{flashcards_data['id']}.json"
+            with open(filepath, "w", encoding="utf-8") as f:
+                json.dump(flashcards_data, f, indent=2)
+
+            return {
+                "reply": (
+                    f"I've generated a flashcard deck: **{flashcards_data.get('title', topic)}** "
+                    f"with {len(flashcards_data.get('slides', []))} slides. "
+                    f"Click the button below to open it!"
+                ),
+                "sources": [],
+                "web_sources": [],
+                "generated_flashcards_id": flashcards_data["id"],
+                "generated_flashcards_filename": filepath.name,
+            }
+        except Exception as exc:
+            print(f"[Chat] Flashcard generation failed: {exc}")
+            return {
+                "reply": f"I tried to generate flashcards but encountered an error: {exc}",
+                "sources": [],
+                "web_sources": [],
+            }
+
+    # ── 2. RAG Lookup (local references) ───────────────────────────────────
+    query_vector = rag_embedder.generate_vector(user_msg)
+    retrieved = rag_vector_db.find_nearest(query_vector, max_results=5)
+
+    # Filter to chunks above the similarity threshold
+    relevant = [r for r in retrieved if r.get("score", 0) >= RAG_SIMILARITY_THRESHOLD]
+
+    # ── 3a. Grounded on local materials ────────────────────────────────────
+    if relevant:
+        context_text = "\n---\n".join([r["text"] for r in relevant])
+        source_names = list({r["metadata"].get("source", "Unknown") for r in relevant})
+
+        # Build conversation history for context
+        history_text = ""
+        if req.history:
+            for h in req.history[-6:]:
+                role_label = "Teacher" if h.role == "user" else "Assistant"
+                history_text += f"{role_label}: {h.text}\n"
+
+        system_instruction = (
+            "You are Lakad Assistant, an AI teaching assistant for Filipino DepEd teachers.\n"
+            "You answer questions grounded STRICTLY on the provided LEARNING MATERIALS CONTEXT below.\n"
+            "If the context does not contain enough info, say so honestly and offer to search the web.\n"
+            "Be warm, helpful, and concise. Use examples appropriate for the teacher's grade level.\n"
+            "Format your response with clear structure using markdown where helpful."
+        )
+
+        user_prompt = (
+            f"LEARNING MATERIALS CONTEXT:\n{context_text}\n\n"
+            f"CONVERSATION HISTORY:\n{history_text}\n"
+            f"TEACHER'S QUESTION:\n{user_msg}"
+        )
+
+        reply = rag_llm.generate_response(system_instruction, user_prompt)
+
+        return {
+            "reply": reply,
+            "sources": source_names,
+            "web_sources": [],
+        }
+
+    # ── 3b. Web search fallback ────────────────────────────────────────────
+    web_results = search_web_ddg(user_msg, max_results=5)
+
+    if web_results:
+        web_context = "\n---\n".join(
+            [f"Title: {r['title']}\nURL: {r['url']}\nSnippet: {r['snippet']}" for r in web_results]
+        )
+        web_source_list = [{"title": r["title"], "url": r["url"]} for r in web_results]
+
+        history_text = ""
+        if req.history:
+            for h in req.history[-6:]:
+                role_label = "Teacher" if h.role == "user" else "Assistant"
+                history_text += f"{role_label}: {h.text}\n"
+
+        system_instruction = (
+            "You are Lakad Assistant, an AI teaching assistant for Filipino DepEd teachers.\n"
+            "No local learning materials matched this question, so you searched the web.\n"
+            "Answer the teacher's question based on the WEB SEARCH RESULTS below.\n"
+            "IMPORTANT: Cite which sources you used by mentioning their titles.\n"
+            "Be warm, helpful, accurate, and concise.\n"
+            "Format your response with clear structure using markdown where helpful."
+        )
+
+        user_prompt = (
+            f"WEB SEARCH RESULTS:\n{web_context}\n\n"
+            f"CONVERSATION HISTORY:\n{history_text}\n"
+            f"TEACHER'S QUESTION:\n{user_msg}"
+        )
+
+        reply = rag_llm.generate_response(system_instruction, user_prompt)
+
+        return {
+            "reply": reply,
+            "sources": [],
+            "web_sources": web_source_list,
+        }
+
+    # ── 3c. General conversation fallback ──────────────────────────────────
+    history_text = ""
+    if req.history:
+        for h in req.history[-6:]:
+            role_label = "Teacher" if h.role == "user" else "Assistant"
+            history_text += f"{role_label}: {h.text}\n"
+
+    system_instruction = (
+        "You are Lakad Assistant, a warm and helpful AI teaching assistant for Filipino DepEd teachers.\n"
+        "Have a natural, friendly conversation. You can help with teaching tips, lesson ideas, "
+        "classroom management, and general education questions.\n"
+        "If the teacher asks about a specific topic that would benefit from reference materials, "
+        "suggest they upload materials to the Library for grounded answers, or let them know "
+        "you can generate flashcards if they ask.\n"
+        "Be concise and encouraging."
+    )
+
+    user_prompt = f"CONVERSATION HISTORY:\n{history_text}\nTEACHER:\n{user_msg}"
+
+    reply = rag_llm.generate_response(system_instruction, user_prompt)
+
+    return {
+        "reply": reply,
+        "sources": [],
+        "web_sources": [],
+    }

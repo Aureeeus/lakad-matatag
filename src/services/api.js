@@ -133,3 +133,23 @@ export function getMaterialDownloadUrl(filename) {
   return `${API_BASE_URL}/library/download/${encodeURIComponent(filename)}`;
 }
 
+// ── Chat ────────────────────────────────────────────────────────────────────
+export async function sendChatMessageApi(message, history = [], subject = 'General', gradeLevel = 'Grade 3') {
+  try {
+    const res = await fetch(`${API_BASE_URL}/chat`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        message,
+        history: history.map((m) => ({ role: m.role === 'teacher' ? 'user' : m.role, text: m.text })),
+        subject,
+        grade_level: gradeLevel,
+      }),
+    });
+    if (res.ok) return await res.json();
+    const err = await res.json().catch(() => ({}));
+    return { error: true, reply: err.detail || 'Chat request failed.' };
+  } catch (e) {
+    return { error: true, reply: 'Backend server offline or unreachable.' };
+  }
+}
