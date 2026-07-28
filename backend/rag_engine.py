@@ -1,4 +1,5 @@
 import os
+import re
 import json
 import uuid
 import datetime
@@ -545,26 +546,80 @@ class RAGLearningMaterialEngine:
             f"- Depth Tier: {depth_tier}\n"
         )
 
-        # 3. Generate JSON via Together AI
+        # 3. Generate JSON via LLM
         raw_response = self.llm.generate_response(system_instruction, user_prompt)
-        
-        # 4. Clean and Parse JSON
+
+        # 4. Clean and Parse JSON — multi-stage robust extractor
+        def _extract_json(text: str) -> Dict[str, Any]:
+            """
+            Stage 1 – Strip markdown code fences.
+            Stage 2 – Extract the outermost {...} object to ignore any preamble /
+                       postamble text that the model may have emitted.
+            Stage 3 – Sanitise literal newline / tab characters that appear inside
+                       JSON string values (a common cause of 'Expecting , delimiter'
+                       errors), then attempt json.loads.
+            """
+            # Stage 1: remove markdown fences
+            s = text.strip()
+            s = re.sub(r"^```(?:json)?\s*", "", s, flags=re.IGNORECASE)
+            s = re.sub(r"\s*```$", "", s)
+            s = s.strip()
+
+            # Stage 2: extract the outermost {...} JSON object
+            brace_match = re.search(r"\{[\s\S]*\}", s)
+            if brace_match:
+                s = brace_match.group(0)
+
+            # Stage 3a: try a direct parse first (happy path)
+            try:
+                return json.loads(s)
+            except json.JSONDecodeError:
+                pass
+
+            # Stage 3b: sanitise unescaped literal newlines / tabs inside strings.
+            # We walk the string character-by-character so we only touch characters
+            # that are genuinely inside a JSON string value.
+            sanitised = []
+            in_string = False
+            escape_next = False
+            for ch in s:
+                if escape_next:
+                    sanitised.append(ch)
+                    escape_next = False
+                    continue
+                if ch == "\\":
+                    escape_next = True
+                    sanitised.append(ch)
+                    continue
+                if ch == "\"":
+                    in_string = not in_string
+                    sanitised.append(ch)
+                    continue
+                if in_string:
+                    if ch == "\n":
+                        sanitised.append("\\n")
+                    elif ch == "\r":
+                        sanitised.append("\\r")
+                    elif ch == "\t":
+                        sanitised.append("\\t")
+                    else:
+                        sanitised.append(ch)
+                else:
+                    sanitised.append(ch)
+
+            return json.loads("".join(sanitised))
+
         try:
-            clean_json = raw_response.strip()
-            if clean_json.startswith("```json"):
-                clean_json = clean_json[7:]
-            if clean_json.startswith("```"):
-                clean_json = clean_json[3:]
-            if clean_json.endswith("```"):
-                clean_json = clean_json[:-3]
-            
-            deck_data = json.loads(clean_json.strip())
+            deck_data = _extract_json(raw_response)
             deck_data["id"] = f"fc-{uuid.uuid4().hex[:8]}"
             deck_data["created_at"] = datetime.datetime.now().isoformat()
             deck_data["retrieved_context_count"] = len(retrieved_chunks)
             return deck_data
         except Exception as e:
+            # Log the raw response for diagnostics so the failure is traceable
+            preview = raw_response[:500].replace("\n", " ") if raw_response else "<empty>"
             print(f"[RAG] JSON Parse fallback for flashcards: {e}")
+            print(f"[RAG] Raw LLM response preview: {preview}")
 
         # Structured Fallback Deck grounded on retrieved chunks
         first_snippet = retrieved_chunks[0]["text"] if retrieved_chunks else "Core definitions from online learning materials."

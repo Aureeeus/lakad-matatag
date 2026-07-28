@@ -1,0 +1,25 @@
+{
+  "id": "fc-a93ad3e0",
+  "title": "bugokgokgogok (Science)",
+  "subject": "Science",
+  "grade": "Grade 3",
+  "created_at": "2026-07-29T04:13:18.396951",
+  "retrieved_context_count": 3,
+  "slides": [
+    {
+      "slide": 1,
+      "card_mode": "static",
+      "heading": "bugokgokgogok",
+      "subheading": "Key Materials Overview",
+      "description": "================================================================================\n                    COMPLETE GUIDE TO GENERAL SCIENCE\n           A Comprehensive Self-Study Guide to Integrated Science\n================================================================================"
+    },
+    {
+      "slide": 2,
+      "card_mode": "flippable",
+      "heading": "Concept Check",
+      "subheading": "Application Question",
+      "description_unflip": "Based on the online learning materials for bugokgokgogok, what is the main rule?",
+      "description_flip": "Apply the principles detailed in the uploaded reference notes."
+    }
+  ]
+}

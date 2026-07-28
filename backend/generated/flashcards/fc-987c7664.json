@@ -1,0 +1,193 @@
+{
+  "title": "Comprehensive Grade 3 Science Review",
+  "subject": "Science",
+  "grade": "Grade 3",
+  "slides": [
+    {
+      "slide": 1,
+      "card_mode": "static",
+      "heading": "Introduction to Science",
+      "subheading": "What is Science?",
+      "description": "Science is a way of learning about the world around us. It involves observing, asking questions, and seeking answers through experiments and investigations."
+    },
+    {
+      "slide": 2,
+      "card_mode": "static",
+      "heading": "The Scientific Method",
+      "subheading": "Steps to Follow",
+      "description": "The scientific method involves making observations, asking questions, forming hypotheses, conducting experiments, and drawing conclusions."
+    },
+    {
+      "slide": 3,
+      "card_mode": "static",
+      "heading": "Measurement in Science",
+      "subheading": "Importance of Units",
+      "description": "In science, we use units to measure and describe the world around us. The International System of Units (SI) is used for consistency."
+    },
+    {
+      "slide": 4,
+      "card_mode": "static",
+      "heading": "States of Matter",
+      "subheading": "Solids, Liquids, and Gases",
+      "description": "Matter can exist in different states: solid, liquid, and gas. Each state has unique properties and characteristics."
+    },
+    {
+      "slide": 5,
+      "card_mode": "static",
+      "heading": "Properties of Solids",
+      "subheading": "Fixed Shape and Volume",
+      "description": "Solids have a fixed shape and volume. The particles in a solid are tightly packed and vibrate in place."
+    },
+    {
+      "slide": 6,
+      "card_mode": "static",
+      "heading": "Properties of Liquids",
+      "subheading": "Variable Shape, Fixed Volume",
+      "description": "Liquids have a variable shape but a fixed volume. The particles in a liquid slide past each other."
+    },
+    {
+      "slide": 7,
+      "card_mode": "static",
+      "heading": "Properties of Gases",
+      "subheading": "Variable Shape and Volume",
+      "description": "Gases have a variable shape and volume. The particles in a gas move rapidly and freely."
+    },
+    {
+      "slide": 8,
+      "card_mode": "static",
+      "heading": "Introduction to Physics",
+      "subheading": "Motion, Forces, and Energy",
+      "description": "Physics is the study of motion, forces, and energy. It helps us understand how the world works and how things move."
+    },
+    {
+      "slide": 9,
+      "card_mode": "static",
+      "heading": "Newton's Laws of Motion",
+      "subheading": "First Law: Inertia",
+      "description": "The first law of motion states that an object at rest stays at rest, and an object in motion continues moving at a constant velocity unless acted upon by an unbalanced external force."
+    },
+    {
+      "slide": 10,
+      "card_mode": "static",
+      "heading": "Newton's Laws of Motion",
+      "subheading": "Second Law: F = ma",
+      "description": "The second law of motion states that force equals mass times acceleration (F = m * a)."
+    },
+    {
+      "slide": 11,
+      "card_mode": "static",
+      "heading": "Newton's Laws of Motion",
+      "subheading": "Third Law: Action-Reaction",
+      "description": "The third law of motion states that for every action, there is an equal and opposite reaction."
+    },
+    {
+      "slide": 12,
+      "card_mode": "static",
+      "heading": "Energy and Work",
+      "subheading": "Ability to Do Work",
+      "description": "Energy is the ability to do work. It can be kinetic (energy of motion) or potential (stored energy)."
+    },
+    {
+      "slide": 13,
+      "card_mode": "static",
+      "heading": "Types of Energy",
+      "subheading": "Kinetic and Potential Energy",
+      "description": "Kinetic energy is the energy of motion, while potential energy is stored energy due to position or shape."
+    },
+    {
+      "slide": 14,
+      "card_mode": "static",
+      "heading": "Introduction to Earth and Space Science",
+      "subheading": "Our Planet and the Universe",
+      "description": "Earth and space science helps us understand our planet and the universe. It includes the study of rocks, minerals, and the solar system."
+    },
+    {
+      "slide": 15,
+      "card_mode": "static",
+      "heading": "The Solar System",
+      "subheading": "Planets and Other Objects",
+      "description": "The solar system consists of the Sun, eight planets, dwarf planets, moons, asteroids, and comets. Each planet has unique characteristics and features."
+    },
+    {
+      "slide": 16,
+      "card_mode": "flippable",
+      "heading": "What is the largest planet in our solar system?",
+      "subheading": "Gas Giant",
+      "description_unflip": "The largest planet in our solar system is",
+      "description_flip": "Jupiter"
+    },
+    {
+      "slide": 17,
+      "card_mode": "flippable",
+      "heading": "What is the process called when plants make their own food?",
+      "subheading": "Energy from Sunlight",
+      "description_unflip": "The process is called",
+      "description_flip": "Photosynthesis"
+    },
+    {
+      "slide": 18,
+      "card_mode": "flippable",
+      "heading": "What is the scientific term for the 'building blocks of life'?",
+      "subheading": "Basic Units of Life",
+      "description_unflip": "The scientific term is",
+      "description_flip": "Cells"
+    },
+    {
+      "slide": 19,
+      "card_mode": "flippable",
+      "heading": "What is the term for the movement of the Earth's crust?",
+      "subheading": "Plate Movement",
+      "description_unflip": "The term is",
+      "description_flip": "Plate Tectonics"
+    },
+    {
+      "slide": 20,
+      "card_mode": "static",
+      "heading": "Review and Conclusion",
+      "subheading": "Key Concepts in Science",
+      "description": "In conclusion, science is a vast and fascinating field that includes the study of matter, motion, forces, energy, and the universe. Understanding these concepts helps us appreciate the world around us and how things work."
+    },
+    {
+      "slide": 21,
+      "card_mode": "flippable",
+      "heading": "What is the term for the remains of plants and animals that are preserved over time?",
+      "subheading": "Fossil Formation",
+      "description_unflip": "The term is",
+      "description_flip": "Fossils"
+    },
+    {
+      "slide": 22,
+      "card_mode": "flippable",
+      "heading": "What is the process called when water moves through a plant, from the roots to the leaves?",
+      "subheading": "Water Movement in Plants",
+      "description_unflip": "The process is called",
+      "description_flip": "Transpiration"
+    },
+    {
+      "slide": 23,
+      "card_mode": "flippable",
+      "heading": "What is the scientific term for the study of the structure of the Earth?",
+      "subheading": "Earth's Structure",
+      "description_unflip": "The scientific term is",
+      "description_flip": "Geology"
+    },
+    {
+      "slide": 24,
+      "card_mode": "flippable",
+      "heading": "What is the term for the movement of water from the ground to the atmosphere through plants?",
+      "subheading": "Water Cycle Process",
+      "description_unflip": "The term is",
+      "description_flip": "Evapotranspiration"
+    },
+    {
+      "slide": 25,
+      "card_mode": "static",
+      "heading": "Final Review and Assessment",
+      "subheading": "Science Concepts and Principles",
+      "description": "This concludes our comprehensive review of grade 3 science concepts and principles. Remember to apply these concepts to real-life situations and continue exploring the wonders of science!"
+    }
+  ],
+  "id": "fc-987c7664",
+  "created_at": "2026-07-29T04:19:34.077173",
+  "retrieved_context_count": 10
+}
