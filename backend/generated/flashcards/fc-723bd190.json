@@ -1,0 +1,49 @@
+{
+  "title": "Introduction to Algebra",
+  "subject": "Mathematics",
+  "grade": "Grade 3",
+  "slides": [
+    {
+      "slide": 1,
+      "card_mode": "static",
+      "heading": "What is Algebra?",
+      "subheading": "Branch of Mathematics",
+      "description": "Algebra is a branch of mathematics that uses symbols and letters to represent numbers and quantities in formulas, equations, and expressions."
+    },
+    {
+      "slide": 2,
+      "card_mode": "flippable",
+      "heading": "Variable",
+      "subheading": "Unknown or Changing Value",
+      "description_unflip": "A letter or symbol used to represent an unknown or variable quantity.",
+      "description_flip": "Examples: x, y, z, a, b, t"
+    },
+    {
+      "slide": 3,
+      "card_mode": "flippable",
+      "heading": "Constant",
+      "subheading": "Fixed Value",
+      "description_unflip": "A fixed value that does not change.",
+      "description_flip": "Examples: 7, -3, 0, 3.14, 1/2"
+    },
+    {
+      "slide": 4,
+      "card_mode": "flippable",
+      "heading": "Coefficient",
+      "subheading": "Numerical Factor",
+      "description_unflip": "The numerical factor multiplying a variable.",
+      "description_flip": "Example: In the term 5x, 5 is the coefficient and x is the variable."
+    },
+    {
+      "slide": 5,
+      "card_mode": "flippable",
+      "heading": "Term",
+      "subheading": "Single Number or Variable",
+      "description_unflip": "A single number, variable, or product of numbers and variables.",
+      "description_flip": "Examples: 4, x, 3x^2, -7y, 2ab"
+    }
+  ],
+  "id": "fc-723bd190",
+  "created_at": "2026-07-29T02:27:50.853833",
+  "retrieved_context_count": 4
+}

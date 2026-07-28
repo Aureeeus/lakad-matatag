@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { ChevronLeft, ChevronRight, X, Maximize2, Minimize2, RotateCw, BookOpen, HelpCircle } from 'lucide-react';
+import MathText from './MathText';
 
 export default function PresentationViewer({ deck, onClose }) {
   const [currentSlideIndex, setCurrentSlideIndex] = useState(0);
@@ -126,7 +127,7 @@ export default function PresentationViewer({ deck, onClose }) {
                   {currentSlide.subheading || 'Sample Problem'}
                 </p>
                 <h3 className="mt-2 font-display text-2xl sm:text-3xl font-extrabold text-white">
-                  {currentSlide.heading || deck.title}
+                  <MathText text={currentSlide.heading} />
                 </h3>
 
                 <div className="mt-6 p-6 rounded-xl border border-slate-700/80 bg-slate-950/80 min-h-[160px] flex items-center">
@@ -136,7 +137,7 @@ export default function PresentationViewer({ deck, onClose }) {
                         Question / Problem Statement:
                       </span>
                       <p className="text-base sm:text-xl font-semibold leading-relaxed text-slate-100">
-                        {currentSlide.description_unflip || currentSlide.description}
+                        <MathText text={currentSlide.description_unflip || currentSlide.description} />
                       </p>
                     </div>
                   ) : (
@@ -145,7 +146,7 @@ export default function PresentationViewer({ deck, onClose }) {
                         Solution / Answer:
                       </span>
                       <p className="text-base sm:text-xl font-semibold leading-relaxed text-emerald-100 whitespace-pre-line">
-                        {currentSlide.description_flip || 'Solution provided.'}
+                        <MathText text={currentSlide.description_flip || 'Solution provided.'} />
                       </p>
                     </div>
                   )}
@@ -170,10 +171,10 @@ export default function PresentationViewer({ deck, onClose }) {
                   {currentSlide.subheading || 'Concept Explanation'}
                 </p>
                 <h3 className="mt-2 font-display text-2xl sm:text-3xl font-extrabold text-white">
-                  {currentSlide.heading || deck.title}
+                  <MathText text={currentSlide.heading} />
                 </h3>
-                <div className="mt-6 text-base sm:text-lg font-semibold leading-relaxed text-slate-200 whitespace-pre-line">
-                  {currentSlide.description}
+                <div className="mt-6 text-base sm:text-lg font-semibold leading-relaxed text-slate-200">
+                  <MathText text={currentSlide.description} />
                 </div>
               </div>
               <div className="mt-4 text-xs font-semibold text-slate-500">

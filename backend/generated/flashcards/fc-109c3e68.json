@@ -1,0 +1,25 @@
+{
+  "id": "fc-109c3e68",
+  "title": "all of thisssss (Mathematics)",
+  "subject": "Mathematics",
+  "grade": "Grade 3",
+  "created_at": "2026-07-29T02:23:18.239595",
+  "retrieved_context_count": 4,
+  "slides": [
+    {
+      "slide": 1,
+      "card_mode": "static",
+      "heading": "all of thisssss",
+      "subheading": "Key Materials Overview",
+      "description": "... -----------------\nWhen evaluating mathematical expressions, perform operations in this strict order:\nP / B : Parentheses / Brackets (innermost first)\nE / O : Exponents / Orders (powers, square roots)\nMD    : Multiplication and Division (from LEFT to RIGHT)\nAS    : Addition and Subtraction (from "
+    },
+    {
+      "slide": 2,
+      "card_mode": "flippable",
+      "heading": "Concept Check",
+      "subheading": "Application Question",
+      "description_unflip": "Based on the online learning materials for all of thisssss, what is the main rule?",
+      "description_flip": "Apply the principles detailed in the uploaded reference notes."
+    }
+  ]
+}

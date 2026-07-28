@@ -1,4 +1,4 @@
-const API_BASE_URL = 'http://localhost:8001/api';
+const API_BASE_URL = 'http://localhost:8000/api';
 
 // ── Schedule List ──────────────────────────────────────────────────────────
 export async function fetchSchedules() {
@@ -92,7 +92,44 @@ export async function generateFlashcardsApi(payload) {
     if (res.ok) return await res.json();
     const err = await res.json().catch(() => ({}));
     return { error: true, message: err.detail || 'Flashcard generation failed.' };
-  } catch (e) {
+} catch (e) {
     return { error: true, message: 'Backend server offline.' };
   }
 }
+
+// ── Library ─────────────────────────────────────────────────────────────────
+export async function uploadLearningMaterialApi(file, title) {
+  try {
+    const formData = new FormData();
+    formData.append('file', file);
+    formData.append('title', title || file.name);
+
+    const res = await fetch(`${API_BASE_URL}/library/upload`, {
+      method: 'POST',
+      body: formData, // FormData – browser sets correct content-type
+    });
+    if (res.ok) return await res.json();
+    const err = await res.json().catch(() => ({}));
+    return { error: true, message: err.detail || 'Upload failed.' };
+  } catch (e) {
+    return { error: true, message: 'Backend server offline or unreachable.' };
+  }
+}
+
+export async function fetchIngestedMaterialsApi() {
+  try {
+    const res = await fetch(`${API_BASE_URL}/library/materials`);
+    if (res.ok) {
+      const data = await res.json();
+      return data.materials || [];
+    }
+  } catch (e) {
+    console.warn('[API] fetchIngestedMaterialsApi offline:', e);
+  }
+  return [];
+}
+
+export function getMaterialDownloadUrl(filename) {
+  return `${API_BASE_URL}/library/download/${encodeURIComponent(filename)}`;
+}
+

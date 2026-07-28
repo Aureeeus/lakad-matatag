@@ -1,10 +1,10 @@
 import React, { useState, useEffect } from 'react';
 import { Sparkles, Play, FileText, CheckSquare, Square, Plus, BookOpen, Layers, Search, RefreshCw, Filter } from 'lucide-react';
-import { fetchFlashcards, fetchFlashcardDeckByFilename, generateFlashcardsApi } from '../services/api';
+import { fetchFlashcards, fetchFlashcardDeckByFilename, generateFlashcardsApi, fetchIngestedMaterialsApi } from '../services/api';
 import PresentationViewer from './PresentationViewer';
 
-// DepEd BOW Checklist Items for Quick Selection
-const sampleBowChecklist = [
+// DepEd BOW Checklist Items for Quick Selection (Fallback)
+const fallbackBowChecklist = [
   { id: 'mat-1', code: 'M3NS-Ia-1', title: 'Whole numbers up to 10,000 & Place Value' },
   { id: 'mat-2', code: 'M3NS-Ib-3', title: 'Reading & writing numbers in symbols & words' },
   { id: 'mat-3', code: 'M3NS-Ic-5', title: 'Rounding numbers to nearest tens & hundreds' },
@@ -20,6 +20,8 @@ export default function Flashcards() {
   const [activeDeck, setActiveDeck] = useState(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [subjectFilter, setSubjectFilter] = useState('All');
+  
+  const [availableMaterials, setAvailableMaterials] = useState(fallbackBowChecklist);
 
   // Generator modal state
   const [showGenerateModal, setShowGenerateModal] = useState(false);
@@ -27,13 +29,29 @@ export default function Flashcards() {
   const [selectedMaterials, setSelectedMaterials] = useState([]);
   const [subject, setSubject] = useState('Mathematics');
   const [gradeLevel, setGradeLevel] = useState('Grade 3');
+  const [duration, setDuration] = useState(15);
   const [isGenerating, setIsGenerating] = useState(false);
 
-  // Load available files on mount
+  // Load available files and materials on mount
   const loadFiles = async () => {
     setLoading(true);
-    const data = await fetchFlashcards();
+    const [data, ingested] = await Promise.all([
+      fetchFlashcards(),
+      fetchIngestedMaterialsApi()
+    ]);
     setFileList(data);
+    
+    if (ingested && ingested.length > 0) {
+      // Map ingested materials to match the checklist format
+      const dynamicMaterials = ingested.map((mat, idx) => ({
+        id: `ingested-${idx}`,
+        code: 'CUSTOM',
+        title: mat.source || mat.title || 'Untitled Material'
+      }));
+      setAvailableMaterials([...dynamicMaterials, ...fallbackBowChecklist]);
+    } else {
+      setAvailableMaterials(fallbackBowChecklist);
+    }
     setLoading(false);
   };
 
@@ -66,7 +84,8 @@ export default function Flashcards() {
       topic: customTopic.trim() || null,
       selected_materials: selectedMaterials,
       subject: subject,
-      grade_level: gradeLevel
+      grade_level: gradeLevel,
+      duration: parseInt(duration, 10)
     };
 
     const newDeck = await generateFlashcardsApi(payload);
@@ -250,6 +269,22 @@ export default function Flashcards() {
                 </div>
               </div>
 
+              {/* Presentation Pacing */}
+              <div>
+                <label className="block text-xs font-extrabold uppercase tracking-wider text-ink/70 mb-2">
+                  Duration (Minutes)
+                </label>
+                <input
+                  type="number"
+                  min="5"
+                  max="120"
+                  value={duration}
+                  onChange={(e) => setDuration(e.target.value)}
+                  placeholder="e.g. 15"
+                  className="w-full rounded-xl border border-ink/15 bg-white px-4 py-2.5 text-sm font-semibold outline-none focus:border-teal-600"
+                />
+              </div>
+
               {/* Direct Topic Prompt */}
               <div>
                 <label className="block text-xs font-extrabold uppercase tracking-wider text-ink/70 mb-2">
@@ -270,7 +305,7 @@ export default function Flashcards() {
                   Or Select Materials from BOW Checklist (Option 2)
                 </label>
                 <div className="space-y-2 max-h-48 overflow-y-auto rounded-xl border border-ink/10 bg-white p-3">
-                  {sampleBowChecklist.map((item) => {
+                  {availableMaterials.map((item) => {
                     const isSelected = selectedMaterials.includes(item.title);
                     return (
                       <div

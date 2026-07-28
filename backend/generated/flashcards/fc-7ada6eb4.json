@@ -1,0 +1,84 @@
+{
+  "title": "Mathematics Module Overview",
+  "subject": "Mathematics",
+  "grade": "Grade 3",
+  "slides": [
+    {
+      "slide": 1,
+      "card_mode": "static",
+      "heading": "Introduction to Mathematics",
+      "subheading": "Module Overview",
+      "description": "Welcome to the mathematics module. We will be covering various topics in mathematics."
+    },
+    {
+      "slide": 2,
+      "card_mode": "flippable",
+      "heading": "Multiplication",
+      "subheading": "Basic Operations",
+      "description_unflip": "2 * 4 = ?",
+      "description_flip": "2 * 4 = 8"
+    },
+    {
+      "slide": 3,
+      "card_mode": "static",
+      "heading": "The Golden Rule of Equations",
+      "subheading": "Balancing Equations",
+      "description": "Whatever operation you perform on one side of an equation, you MUST perform on the other side to keep the equation balanced."
+    },
+    {
+      "slide": 4,
+      "card_mode": "flippable",
+      "heading": "Simplifying Expressions",
+      "subheading": "Basic Algebra",
+      "description_unflip": "8 - (-18) + 5 = ?",
+      "description_flip": "8 - (-18) + 5 = 8 + 18 + 5 = 31"
+    },
+    {
+      "slide": 5,
+      "card_mode": "static",
+      "heading": "Multiplying Binomials",
+      "subheading": "FOIL Method",
+      "description": "F - First terms, O - Outer terms, I - Inner terms, L - Last terms"
+    },
+    {
+      "slide": 6,
+      "card_mode": "flippable",
+      "heading": "FOIL Method Example",
+      "subheading": "Multiplying Binomials",
+      "description_unflip": "Multiply (2x + 3)(x - 4) using FOIL Method",
+      "description_flip": "Result: 2x^2 - 5x - 12"
+    },
+    {
+      "slide": 7,
+      "card_mode": "static",
+      "heading": "Factoring Algebraic Expressions",
+      "subheading": "Module 8 Overview",
+      "description": "Factoring is the process of writing an expression as a product of simpler factors (the reverse of multiplication)."
+    },
+    {
+      "slide": 8,
+      "card_mode": "flippable",
+      "heading": "Factoring Example",
+      "subheading": "Basic Factoring",
+      "description_unflip": "What is factoring?",
+      "description_flip": "Factoring is the reverse of multiplication, writing an expression as a product of simpler factors."
+    },
+    {
+      "slide": 9,
+      "card_mode": "static",
+      "heading": "Module 3 Focus",
+      "subheading": "Teacher Conditions",
+      "description": "Focus on module 3, although the provided context does not contain information on module 3, we will proceed with the available information."
+    },
+    {
+      "slide": 10,
+      "card_mode": "static",
+      "heading": "Conclusion",
+      "subheading": "Mathematics Module Overview",
+      "description": "Thank you for joining us on this mathematics module overview. We hope you have a better understanding of the topics covered."
+    }
+  ],
+  "id": "fc-7ada6eb4",
+  "created_at": "2026-07-29T02:36:49.460251",
+  "retrieved_context_count": 4
+}

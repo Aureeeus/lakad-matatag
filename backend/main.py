@@ -3,10 +3,12 @@ import os
 import json
 import uuid
 import datetime
+import io
 from typing import List, Optional, Dict, Any
 from pathlib import Path
 from dotenv import load_dotenv
 from fastapi import FastAPI, HTTPException, Body, File, UploadFile, Form
+from fastapi.responses import FileResponse
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
@@ -27,8 +29,10 @@ GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "")
 # --- Storage: backend/storage/schedules/ ---
 STORAGE_DIR = BASE_DIR / "storage" / "schedules"
 FLASHCARDS_DIR = BASE_DIR / "generated" / "flashcards"
+MATERIALS_DIR = BASE_DIR / "storage" / "materials"
 STORAGE_DIR.mkdir(parents=True, exist_ok=True)
 FLASHCARDS_DIR.mkdir(parents=True, exist_ok=True)
+MATERIALS_DIR.mkdir(parents=True, exist_ok=True)
 
 app = FastAPI(title="Teacher Assistant AI API", version="2.0.0")
 
@@ -63,6 +67,7 @@ class FlashcardsRequest(BaseModel):
     selected_materials: Optional[List[str]] = []
     subject: str = "Mathematics"
     grade_level: str = "Grade 3"
+    duration: Optional[int] = 15
 
 
 # ===========================================================================
@@ -223,57 +228,161 @@ def delete_schedule(schedule_id: str):
     return {"message": "Schedule deleted."}
 
 
+# --- RAG Engine Instance ---
+from rag_engine import (
+    StandardizedCurriculumEngine,
+    SemanticParagraphSplitter,
+    GeminiEmbeddingProvider,
+    LocalizedVectorRepository,
+    TogetherLLMProvider,
+)
+
+# Instantiate concrete RAG components (SOLID Dependency Injection)
+rag_embedder = GeminiEmbeddingProvider()
+rag_vector_db = LocalizedVectorRepository()
+rag_llm = TogetherLLMProvider()
+rag_splitter = SemanticParagraphSplitter()
+
+# Core RAG Curriculum Engine
+curriculum_engine = StandardizedCurriculumEngine(
+    embedder=rag_embedder,
+    vector_db=rag_vector_db,
+    llm=rag_llm
+)
+
+
 # ===========================================================================
-# Flashcards endpoints (unchanged from v1)
+# Library endpoints (Learning Material Ingestion)
+# ===========================================================================
+
+def extract_text_from_pdf(content: bytes) -> str:
+    try:
+        from pypdf import PdfReader
+        reader = PdfReader(io.BytesIO(content))
+        text = []
+        for page in reader.pages:
+            page_text = page.extract_text()
+            if page_text:
+                text.append(page_text)
+        return "\n".join(text)
+    except Exception as e:
+        print(f"PDF extraction error: {e}")
+        return ""
+
+def extract_text_from_docx(content: bytes) -> str:
+    try:
+        import zipfile
+        import xml.etree.ElementTree as ET
+        with zipfile.ZipFile(io.BytesIO(content)) as z:
+            xml_content = z.read("word/document.xml")
+        tree = ET.XML(xml_content)
+        namespace = {"w": "http://schemas.openxmlformats.org/wordprocessingml/2006/main"}
+        paragraphs = []
+        for paragraph in tree.findall(".//w:p", namespace):
+            texts = [node.text for node in paragraph.findall(".//w:t", namespace) if node.text]
+            if texts:
+                paragraphs.append("".join(texts))
+        return "\n".join(paragraphs)
+    except Exception as e:
+        print(f"DOCX extraction error: {e}")
+        return ""
+
+@app.post("/api/library/upload")
+async def upload_learning_material(
+    title: str = Form(...),
+    file: UploadFile = File(...)
+):
+    try:
+        content = await file.read()
+        raw_filename = file.filename or f"{title}.txt"
+        lower_filename = raw_filename.lower()
+        
+        # Save raw file to storage so it can be downloaded later
+        saved_filepath = MATERIALS_DIR / raw_filename
+        with open(saved_filepath, "wb") as f:
+            f.write(content)
+
+        text_content = ""
+        if lower_filename.endswith(".pdf"):
+            text_content = extract_text_from_pdf(content)
+        elif lower_filename.endswith(".docx"):
+            text_content = extract_text_from_docx(content)
+        else:
+            try:
+                text_content = content.decode("utf-8")
+            except UnicodeDecodeError:
+                text_content = content.decode("latin-1")
+                
+        if not text_content.strip():
+            raise HTTPException(status_code=400, detail="Could not extract text from the uploaded file or file is empty.")
+
+        result = curriculum_engine.ingest_learning_material(title, text_content, filename=raw_filename)
+        result["download_url"] = f"/api/library/download/{raw_filename}"
+        return {"message": "Learning material ingested successfully.", "result": result}
+    except HTTPException:
+        raise
+    except Exception as e:
+        print(f"Ingestion failed: {e}")
+        raise HTTPException(status_code=500, detail=f"Failed to ingest material: {str(e)}")
+
+@app.get("/api/library/materials")
+def list_ingested_materials():
+    try:
+        docs = rag_vector_db.list_documents()
+        for doc in docs:
+            fn = doc.get("filename") or doc.get("source")
+            doc["download_url"] = f"/api/library/download/{fn}"
+        return {"materials": docs}
+    except Exception as e:
+        print(f"Failed to list materials: {e}")
+        return {"materials": []}
+
+@app.get("/api/library/download/{filename}")
+def download_learning_material(filename: str):
+    file_path = MATERIALS_DIR / filename
+    if not file_path.exists():
+        # Case-insensitive or partial match fallback
+        matches = [f for f in MATERIALS_DIR.iterdir() if f.name.lower() == filename.lower()]
+        if matches:
+            file_path = matches[0]
+        else:
+            raise HTTPException(status_code=404, detail="Requested learning material file not found on server.")
+    
+    return FileResponse(
+        path=file_path,
+        filename=file_path.name,
+        media_type="application/octet-stream"
+    )
+# ===========================================================================
+# Flashcards endpoints (RAG-extended with dependency injection)
 # ===========================================================================
 @app.post("/api/flashcards/generate")
 async def generate_flashcards(req: FlashcardsRequest):
-    flashcards_data = None
+    topic_str = req.topic or ", ".join(req.selected_materials or [])
+    
+    teacher_input = {
+        "subject": req.subject,
+        "grade_level": req.grade_level,
+        "topic": topic_str,
+        "selected_materials": req.selected_materials or [],
+        "duration": req.duration
+    }
 
-    if genai_client:
-        topic_str = req.topic or ", ".join(req.selected_materials or [])
-        prompt = f"""Generate a slide deck (flashcards) in JSON for:
-- Topic: {topic_str}
-- Subject: {req.subject}
-- Grade: {req.grade_level}
-
-Return ONLY valid JSON with schema:
-{{
-  "id": "fc-xxxx",
-  "title": "...",
-  "subject": "...",
-  "grade": "...",
-  "created_at": "...",
-  "slides": [
-    {{"slide": 1, "card_mode": "static", "heading": "...", "subheading": "...", "description": "..."}},
-    {{"slide": 2, "card_mode": "flippable", "heading": "...", "subheading": "...", "description_unflip": "...", "description_flip": "..."}}
-  ]
-}}"""
-        try:
-            if genai_client == "legacy":
-                import google.generativeai as legacy_genai
-                model = legacy_genai.GenerativeModel("gemini-1.5-flash")
-                resp = model.generate_content(prompt)
-            else:
-                resp = genai_client.models.generate_content(model="gemini-2.5-flash", contents=prompt)
-
-            clean = resp.text.strip()
-            for fence in ("```json", "```"):
-                if clean.startswith(fence):
-                    clean = clean[len(fence):]
-            if clean.endswith("```"):
-                clean = clean[:-3]
-            flashcards_data = json.loads(clean.strip())
-        except Exception as e:
-            print(f"Flashcards AI failed: {e}")
+    try:
+        # Generate RAG grounded flashcards via StandardizedCurriculumEngine
+        flashcards_data = curriculum_engine.generate_flashcards(teacher_input)
+    except Exception as e:
+        print(f"RAG Flashcards generation failed: {e}")
+        raise HTTPException(status_code=500, detail=f"Flashcard generation failed: {str(e)}")
 
     if not flashcards_data:
-        raise HTTPException(status_code=500, detail="Flashcard generation failed. Check API key.")
+        raise HTTPException(status_code=500, detail="Flashcard generation failed. Check backend logs.")
 
     filepath = FLASHCARDS_DIR / f"{flashcards_data['id']}.json"
     with open(filepath, "w", encoding="utf-8") as f:
         json.dump(flashcards_data, f, indent=2)
     return flashcards_data
+
 
 
 @app.get("/api/flashcards")

@@ -1,0 +1,191 @@
+{
+  "title": "Comprehensive Grade 3 Science Review",
+  "subject": "Science",
+  "grade": "Grade 3",
+  "slides": [
+    {
+      "slide": 1,
+      "card_mode": "static",
+      "heading": "Introduction to Science",
+      "subheading": "What is Science?",
+      "description": "Science is a way of learning about the world around us by observing, asking questions, and seeking answers through experiments and research."
+    },
+    {
+      "slide": 2,
+      "card_mode": "static",
+      "heading": "Scientific Method",
+      "subheading": "Steps to Follow",
+      "description": "The scientific method involves making observations, asking questions, forming hypotheses, conducting experiments, and drawing conclusions."
+    },
+    {
+      "slide": 3,
+      "card_mode": "static",
+      "heading": "Measurements in Science",
+      "subheading": "SI Units",
+      "description": "Science uses the International System of Units (SI) for consistency, including units such as meters for length, kilograms for mass, and seconds for time."
+    },
+    {
+      "slide": 4,
+      "card_mode": "flippable",
+      "heading": "What is the unit of length in SI?",
+      "subheading": "Measurement Basics",
+      "description_unflip": "What unit do we use to measure how long something is?",
+      "description_flip": "The unit of length in SI is the meter (m)."
+    },
+    {
+      "slide": 5,
+      "card_mode": "static",
+      "heading": "Introduction to Matter",
+      "subheading": "States of Matter",
+      "description": "Matter can exist in four main states: solid, liquid, gas, and plasma. Each state has distinct properties."
+    },
+    {
+      "slide": 6,
+      "card_mode": "static",
+      "heading": "Solids",
+      "subheading": "Characteristics",
+      "description": "Solids have a fixed shape and volume. The particles in a solid are tightly packed and vibrate in place."
+    },
+    {
+      "slide": 7,
+      "card_mode": "static",
+      "heading": "Liquids",
+      "subheading": "Characteristics",
+      "description": "Liquids take the shape of their container but have a fixed volume. The particles in a liquid are close together but can move past each other."
+    },
+    {
+      "slide": 8,
+      "card_mode": "static",
+      "heading": "Gases",
+      "subheading": "Characteristics",
+      "description": "Gases have neither a fixed shape nor a fixed volume. The particles in a gas are widely spaced and are free to move in any direction."
+    },
+    {
+      "slide": 9,
+      "card_mode": "flippable",
+      "heading": "What is the state of matter that has free electrons and is found in stars?",
+      "subheading": "Plasma",
+      "description_unflip": "What state of matter is characterized by high energy and the presence of free electrons?",
+      "description_flip": "The state of matter that fits this description is plasma."
+    },
+    {
+      "slide": 10,
+      "card_mode": "static",
+      "heading": "Introduction to Energy",
+      "subheading": "What is Energy?",
+      "description": "Energy is the ability to do work. It comes in various forms, such as kinetic energy (the energy of motion) and potential energy (stored energy)."
+    },
+    {
+      "slide": 11,
+      "card_mode": "static",
+      "heading": "Kinetic Energy",
+      "subheading": "Formula and Explanation",
+      "description": "Kinetic energy is the energy an object possesses due to its motion. The formula for kinetic energy is $KE = \frac{1}{2}mv^2$, where $m$ is the mass of the object and $v$ is its velocity."
+    },
+    {
+      "slide": 12,
+      "card_mode": "static",
+      "heading": "Potential Energy",
+      "subheading": "Formula and Explanation",
+      "description": "Potential energy is the stored energy an object has due to its position or configuration. The formula for potential energy is $PE = mgh$, where $m$ is the mass of the object, $g$ is the acceleration due to gravity, and $h$ is the height of the object above a reference point."
+    },
+    {
+      "slide": 13,
+      "card_mode": "flippable",
+      "heading": "What is the formula for kinetic energy?",
+      "subheading": "Energy Formulas",
+      "description_unflip": "How do we calculate the energy an object has when it is moving?",
+      "description_flip": "The formula for kinetic energy is $KE = \frac{1}{2}mv^2$."
+    },
+    {
+      "slide": 14,
+      "card_mode": "static",
+      "heading": "Introduction to Forces and Motion",
+      "subheading": "Newton's Laws",
+      "description": "Newton's laws of motion help us understand how forces affect the motion of objects. The three laws are the law of inertia, the law of acceleration (F = ma), and the law of action and reaction."
+    },
+    {
+      "slide": 15,
+      "card_mode": "static",
+      "heading": "First Law of Motion (Inertia)",
+      "subheading": "Explanation",
+      "description": "The first law states that an object at rest will remain at rest, and an object in motion will continue to move with a constant velocity, unless acted upon by an external force."
+    },
+    {
+      "slide": 16,
+      "card_mode": "static",
+      "heading": "Second Law of Motion (F = ma)",
+      "subheading": "Explanation and Formula",
+      "description": "The second law states that the force applied to an object is equal to the mass of the object multiplied by its acceleration ($F = ma$)."
+    },
+    {
+      "slide": 17,
+      "card_mode": "flippable",
+      "heading": "What is Newton's second law of motion?",
+      "subheading": "Forces and Motion",
+      "description_unflip": "How does force relate to mass and acceleration?",
+      "description_flip": "Newton's second law is $F = ma$, where $F$ is the net force applied to the object, $m$ is the mass of the object, and $a$ is the acceleration of the object."
+    },
+    {
+      "slide": 18,
+      "card_mode": "static",
+      "heading": "Introduction to Waves and the Electromagnetic Spectrum",
+      "subheading": "Types of Waves",
+      "description": "Waves can be classified into two main types: transverse waves (where the particle displacement is perpendicular to the wave direction) and longitudinal waves (where the particle displacement is parallel to the wave direction)."
+    },
+    {
+      "slide": 19,
+      "card_mode": "static",
+      "heading": "Electromagnetic Spectrum",
+      "subheading": "Types of Electromagnetic Waves",
+      "description": "The electromagnetic spectrum includes, from longest wavelength to shortest, radio waves, microwaves, infrared, visible light, ultraviolet, X-rays, and gamma rays."
+    },
+    {
+      "slide": 20,
+      "card_mode": "flippable",
+      "heading": "What type of wave has particle displacement parallel to the wave direction?",
+      "subheading": "Wave Types",
+      "description_unflip": "What kind of wave involves particles moving back and forth in the same direction as the wave?",
+      "description_flip": "A longitudinal wave has particle displacement parallel to the wave direction."
+    },
+    {
+      "slide": 21,
+      "card_mode": "static",
+      "heading": "Introduction to the Solar System",
+      "subheading": "Components of the Solar System",
+      "description": "The Solar System consists of the Sun, the eight main planets (Mercury, Venus, Earth, Mars, Jupiter, Saturn, Uranus, Neptune), dwarf planets, moons, asteroids, and comets."
+    },
+    {
+      "slide": 22,
+      "card_mode": "static",
+      "heading": "Terrestrial Planets",
+      "subheading": "Characteristics",
+      "description": "The terrestrial planets (Mercury, Venus, Earth, Mars) are rocky planets with relatively small sizes and are located closer to the Sun."
+    },
+    {
+      "slide": 23,
+      "card_mode": "static",
+      "heading": "Gas and Ice Giants",
+      "subheading": "Characteristics",
+      "description": "The gas giants (Jupiter, Saturn) are primarily composed of hydrogen and helium, while the ice giants (Uranus, Neptune) have a higher concentration of ices in their composition."
+    },
+    {
+      "slide": 24,
+      "card_mode": "flippable",
+      "heading": "Which planets are known as the gas giants?",
+      "subheading": "Solar System",
+      "description_unflip": "Which two planets in our Solar System are primarily made up of gases like hydrogen and helium?",
+      "description_flip": "Jupiter and Saturn are the gas giants."
+    },
+    {
+      "slide": 25,
+      "card_mode": "static",
+      "heading": "Conclusion and Review",
+      "subheading": "Key Concepts",
+      "description": "This comprehensive review has covered the basics of science, including the scientific method, measurements, matter, energy, forces, motion, waves, and the Solar System. Understanding these concepts is crucial for further exploration in science."
+    }
+  ],
+  "id": "fc-fd404b9a",
+  "created_at": "2026-07-29T03:53:13.098664",
+  "retrieved_context_count": 10
+}

@@ -1,0 +1,99 @@
+{
+  "title": "Grade 3 English Grammar Fundamentals",
+  "subject": "English",
+  "grade": "Grade 3",
+  "slides": [
+    {
+      "slide": 1,
+      "card_mode": "static",
+      "heading": "Introduction to English Grammar",
+      "subheading": "Overview of Modules",
+      "description": "In this session, we will cover the basics of English grammar, including Parts of Speech, Sentence Structure, Verb Tenses, Punctuation, and Common Mistakes."
+    },
+    {
+      "slide": 2,
+      "card_mode": "static",
+      "heading": "Parts of Speech",
+      "subheading": "Definition and Examples",
+      "description": "Parts of speech are the building blocks of language. They include nouns, pronouns, verbs, adjectives, adverbs, prepositions, conjunctions, and interjections."
+    },
+    {
+      "slide": 3,
+      "card_mode": "flippable",
+      "heading": "What is a Noun?",
+      "subheading": "Definition",
+      "description_unflip": "A noun is...",
+      "description_flip": "a person, place, thing, or idea."
+    },
+    {
+      "slide": 4,
+      "card_mode": "static",
+      "heading": "Sentence Structure",
+      "subheading": "Subject and Predicate",
+      "description": "A complete sentence has two main parts: the subject (who or what the sentence is about) and the predicate (what the subject is doing or what is being said about it)."
+    },
+    {
+      "slide": 5,
+      "card_mode": "flippable",
+      "heading": "Identify the Subject",
+      "subheading": "Example Sentence",
+      "description_unflip": "In the sentence 'The dog runs.', what is the subject?",
+      "description_flip": "The dog"
+    },
+    {
+      "slide": 6,
+      "card_mode": "static",
+      "heading": "Types of Sentences",
+      "subheading": "Simple, Compound, Complex, Compound-Complex",
+      "description": "Sentences can be classified into four types: simple (one independent clause), compound (two independent clauses), complex (one independent and one dependent clause), and compound-complex (two independent and one dependent clause)."
+    },
+    {
+      "slide": 7,
+      "card_mode": "flippable",
+      "heading": "Verb Tenses",
+      "subheading": "Definition and Examples",
+      "description_unflip": "What are the three main verb tenses?",
+      "description_flip": "Past, present, and future."
+    },
+    {
+      "slide": 8,
+      "card_mode": "static",
+      "heading": "Punctuation and Capitalization",
+      "subheading": "Basic Rules",
+      "description": "Punctuation marks like periods, commas, and semicolons are used to separate sentences and clauses. Capitalization is used for the first word of a sentence, proper nouns, and titles."
+    },
+    {
+      "slide": 9,
+      "card_mode": "flippable",
+      "heading": "Common Mistakes",
+      "subheading": "Words Easily Confused",
+      "description_unflip": "What are some commonly confused words in English?",
+      "description_flip": "To/Too/Two, Their/There/They're"
+    },
+    {
+      "slide": 10,
+      "card_mode": "static",
+      "heading": "Practice Exercises",
+      "subheading": "Application of Grammar Rules",
+      "description": "Practicing with exercises helps reinforce the understanding and application of grammar rules."
+    },
+    {
+      "slide": 11,
+      "card_mode": "static",
+      "heading": "Conclusion",
+      "subheading": "Summary of Key Points",
+      "description": "In conclusion, understanding the basics of English grammar is essential for effective communication. This includes knowing the parts of speech, sentence structure, verb tenses, punctuation, and avoiding common mistakes."
+    },
+    {
+      "slide": 12,
+      "card_mode": "flippable",
+      "heading": "Final Question",
+      "subheading": "Grammar Review",
+      "description_unflip": "What part of speech expresses strong emotion or sudden exclamation?",
+      "description_flip": "An interjection"
+    }
+  ],
+  "id": "fc-f4519090",
+  "created_at": "2026-07-29T03:10:47.463499",
+  "retrieved_context_count": 4
+}

@@ -1,0 +1,97 @@
+{
+  "title": "Introduction to Integrated Science \u2014 Grade 3",
+  "subject": "Science",
+  "grade": "Grade 3",
+  "slides": [
+    {
+      "slide": 1,
+      "card_mode": "static",
+      "heading": "Introduction to Science",
+      "subheading": "What is Science?",
+      "description": "Science is a way of learning about the world around us by observing, asking questions, and seeking answers."
+    },
+    {
+      "slide": 2,
+      "card_mode": "static",
+      "heading": "The Scientific Method",
+      "subheading": "Steps to Solve Problems",
+      "description": "The scientific method involves making observations, asking questions, making hypotheses, conducting experiments, and drawing conclusions."
+    },
+    {
+      "slide": 3,
+      "card_mode": "static",
+      "heading": "Measurement in Science",
+      "subheading": "Importance of Units",
+      "description": "Measurement is a crucial part of science. We use units like meters, grams, and seconds to measure length, mass, and time."
+    },
+    {
+      "slide": 4,
+      "card_mode": "flippable",
+      "heading": "What is Matter?",
+      "subheading": "Definition",
+      "description_unflip": "Matter is...",
+      "description_flip": "anything that has mass and takes up space by having volume."
+    },
+    {
+      "slide": 5,
+      "card_mode": "static",
+      "heading": "Atoms",
+      "subheading": "Building Blocks of Matter",
+      "description": "Atoms are the tiny building blocks of matter. They are too small to see and are made up of protons, neutrons, and electrons."
+    },
+    {
+      "slide": 6,
+      "card_mode": "static",
+      "heading": "Motion, Forces, and Energy",
+      "subheading": "Basic Concepts",
+      "description": "Motion is the change in position of an object. Forces can cause motion or stop it. Energy is the ability to do work."
+    },
+    {
+      "slide": 7,
+      "card_mode": "flippable",
+      "heading": "Newton's First Law",
+      "subheading": "Inertia",
+      "description_unflip": "An object at rest...",
+      "description_flip": "stays at rest, and an object in motion continues moving at a constant velocity unless acted upon by an unbalanced external force."
+    },
+    {
+      "slide": 8,
+      "card_mode": "static",
+      "heading": "Waves and Electromagnetic Spectrum",
+      "subheading": "Types of Waves",
+      "description": "Waves transfer energy without transferring matter. There are two main types of waves: transverse and longitudinal waves."
+    },
+    {
+      "slide": 9,
+      "card_mode": "flippable",
+      "heading": "Electromagnetic Spectrum",
+      "subheading": "Types of Radiation",
+      "description_unflip": "The electromagnetic spectrum includes...",
+      "description_flip": "radio waves, microwaves, infrared, visible light, ultraviolet, X-rays, and gamma rays, listed from lowest to highest frequency."
+    },
+    {
+      "slide": 10,
+      "card_mode": "static",
+      "heading": "Cells, Genetics, and Ecosystems",
+      "subheading": "Basic Biology Concepts",
+      "description": "Cells are the basic units of life. Genetics is the study of heredity. Ecosystems are communities of living and non-living things that interact with each other."
+    },
+    {
+      "slide": 11,
+      "card_mode": "static",
+      "heading": "Earth and Space Science",
+      "subheading": "Introduction",
+      "description": "Earth and space science involves the study of our planet and the universe. It includes topics like rocks, minerals, and the solar system."
+    },
+    {
+      "slide": 12,
+      "card_mode": "static",
+      "heading": "Conclusion",
+      "subheading": "Review of Integrated Science",
+      "description": "Integrated science covers a wide range of topics, from the scientific method to Earth and space science. Remember to always ask questions, observe, and seek answers to learn more about the world around you."
+    }
+  ],
+  "id": "fc-32706b91",
+  "created_at": "2026-07-29T03:45:32.244851",
+  "retrieved_context_count": 4
+}

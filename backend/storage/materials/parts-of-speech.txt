@@ -1,0 +1,48 @@
+================================================================================
+MODULE 1: PARTS OF SPEECH
+================================================================================
+
+Every word in the English language serves a specific function in a sentence. 
+There are eight traditional parts of speech:
+
+1. NOUNS
+   A noun names a person, place, thing, or idea.
+   * Common Nouns: general names (e.g., city, dog, teacher, book)
+   * Proper Nouns: specific names, always capitalized (e.g., Paris, Rover, Mr. Smith)
+   * Abstract Nouns: ideas or feelings (e.g., freedom, happiness, time)
+
+2. PRONOUNS
+   A pronoun replaces a noun to avoid repetition.
+   * Personal: I, you, he, she, it, we, they
+   * Possessive: my, mine, your, yours, his, her, hers, our, their
+   * Demonstrative: this, that, these, those
+
+3. VERBS
+   A verb expresses an action, occurrence, or state of being.
+   * Action Verbs: run, write, jump, think
+   * Linking Verbs: connect subject to a description (e.g., is, am, are, look, feel)
+   * Helping (Auxiliary) Verbs: assist main verbs (e.g., have, do, will, can, must)
+
+4. ADJECTIVES
+   An adjective modifies or describes a noun or pronoun.
+   * Answers: Which one? What kind? How many?
+   * Examples: blue sky, three apples, quiet room, enthusiastic student
+
+5. ADVERBS
+   An adverb modifies a verb, adjective, or another adverb.
+   * Answers: How? When? Where? To what extent? (Often ends in -ly)
+   * Examples: spoke softly, ran quickly, very tall, extremely well
+
+6. PREPOSITIONS
+   A preposition shows the relationship between a noun/pronoun and other words.
+   * Examples: in, on, at, under, over, through, beside, between, with
+   * Phrase: under the table, on the wall
+
+7. CONJUNCTIONS
+   A conjunction connects words, phrases, or clauses.
+   * Coordinating (FANBOYS): For, And, Nor, But, Or, Yet, So
+   * Subordinating: because, although, since, unless, while, if
+
+8. INTERJECTIONS
+   An interjection expresses strong emotion or sudden exclamation.
+   * Examples: Wow!, Ouch!, Hey!, Oh!

@@ -1,0 +1,70 @@
+{
+  "title": "Solving Linear Inequalities",
+  "subject": "Mathematics",
+  "grade": "Grade 3",
+  "slides": [
+    {
+      "slide": 1,
+      "card_mode": "static",
+      "heading": "Introduction to Module 5",
+      "subheading": "Solving Linear Inequalities",
+      "description": "In this module, we will learn how to solve linear inequalities."
+    },
+    {
+      "slide": 2,
+      "card_mode": "flippable",
+      "heading": "What is a Linear Inequality?",
+      "subheading": "Definition",
+      "description_unflip": "A linear inequality is an inequality in which the highest power of the variable is 1.",
+      "description_flip": "Example: 2x + 3 > 5"
+    },
+    {
+      "slide": 3,
+      "card_mode": "static",
+      "heading": "Types of Solutions",
+      "subheading": "No Solution, Unique Solution, Infinitely Many Solutions",
+      "description": "Linear inequalities can have no solution, a unique solution, or infinitely many solutions."
+    },
+    {
+      "slide": 4,
+      "card_mode": "flippable",
+      "heading": "No Solution Example",
+      "subheading": "Conclusion: \u2205 (empty set)",
+      "description_unflip": "If no real value of x satisfies the inequality, the solution set is \u2205.",
+      "description_flip": "Example: x + 2 > 3 and x + 2 < 3"
+    },
+    {
+      "slide": 5,
+      "card_mode": "static",
+      "heading": "Infinitely Many Solutions Example",
+      "subheading": "Conclusion: All real numbers (\u211d)",
+      "description": "If any real number is a solution, the solution set is all real numbers (\u211d)."
+    },
+    {
+      "slide": 6,
+      "card_mode": "flippable",
+      "heading": "Infinitely Many Solutions",
+      "subheading": "Identity Example",
+      "description_unflip": "Example: 3(x + 2) - 4 = 3x + 2",
+      "description_flip": "Simplifying: 3x + 6 - 4 = 3x + 2, 3x + 2 = 3x + 2, Subtract 3x: 2 = 2 (TRUE statement)"
+    },
+    {
+      "slide": 7,
+      "card_mode": "static",
+      "heading": "Conclusion",
+      "subheading": "Summary of Key Points",
+      "description": "In this module, we learned about solving linear inequalities, types of solutions, and examples of no solution and infinitely many solutions."
+    },
+    {
+      "slide": 8,
+      "card_mode": "flippable",
+      "heading": "Practice Time",
+      "subheading": "Try Solving on Your Own",
+      "description_unflip": "Now it's your turn to practice solving linear inequalities.",
+      "description_flip": "Remember to follow the rules and check your solutions."
+    }
+  ],
+  "id": "fc-71872680",
+  "created_at": "2026-07-29T02:42:06.966558",
+  "retrieved_context_count": 4
+}
