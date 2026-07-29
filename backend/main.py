@@ -86,6 +86,10 @@ class ChatRequest(BaseModel):
     grade_level: str = "Grade 3"
 
 
+class ChatTitleRequest(BaseModel):
+    message: str
+
+
 # ===========================================================================
 # ROOT
 # ===========================================================================
@@ -267,47 +271,71 @@ curriculum_engine = StandardizedCurriculumEngine(
 )
 
 
-RAG_SIMILARITY_THRESHOLD = 0.58
+RAG_SIMILARITY_THRESHOLD = 0.65
 
 
 def search_web_ddg(query: str, max_results: int = 5) -> List[Dict[str, str]]:
-    """Search DuckDuckGo and return public references for non-library questions."""
+    """Search the web using duckduckgo_search library."""
+    # Domains that are search engines or homepages that don't contain actual content
+    BLOCKLIST = {
+        "google.com", "bing.com", "search.yahoo.com", "yahoo.com",
+        "duckduckgo.com", "ask.com", "yandex.com", "baidu.com",
+        "search.google.com", "accounts.google.com"
+    }
+
     try:
-        response = requests.get(
-            "https://html.duckduckgo.com/html/",
-            headers={"User-Agent": "Mozilla/5.0"},
-            params={"q": query},
-            timeout=10,
-        )
-        response.raise_for_status()
-        links = re.findall(
-            r'<a[^>]*class="result__a"[^>]*href="([^"]*)"[^>]*>([\s\S]*?)</a>',
-            response.text,
-        )
-        snippets = re.findall(
-            r'<a[^>]*class="result__snippet"[^>]*>([\s\S]*?)</a>',
-            response.text,
-        )
-    except requests.RequestException as exc:
+        from ddgs import DDGS
+        raw = DDGS().text(query, max_results=max_results * 3)  # over-fetch so we have room after filtering
+    except Exception as exc:
         print(f"[Chat] Web search failed: {exc}")
         return []
 
-    results = []
-    for (link, title_html), snippet_html in zip(links, snippets):
-        if len(results) >= max_results:
-            break
-        if "uddg=" in link:
-            link = unquote(link.split("uddg=", 1)[1].split("&", 1)[0])
-        elif link.startswith("//"):
-            link = f"https:{link}"
-        if not link.startswith(("http://", "https://")):
+    formatted_results = []
+    for item in (raw or []):
+        url = item.get("href", "")
+        snippet = item.get("body", "").strip()
+        title = item.get("title", "")
+
+        # Skip results that are empty or from blocked domains
+        if not url or not snippet:
             continue
-        results.append({
-            "title": re.sub(r"<[^>]+>", "", title_html).strip(),
-            "url": link,
-            "snippet": re.sub(r"<[^>]+>", "", snippet_html).strip(),
+        try:
+            from urllib.parse import urlparse
+            domain = urlparse(url).netloc.replace("www.", "")
+        except Exception:
+            domain = ""
+        if domain in BLOCKLIST:
+            continue
+
+        formatted_results.append({
+            "title": title,
+            "url": url,
+            "snippet": snippet,
         })
-    return results
+
+        if len(formatted_results) >= max_results:
+            break
+
+    return formatted_results
+
+
+@app.post("/api/chat/title")
+async def chat_title_endpoint(req: ChatTitleRequest):
+    user_message = req.message.strip()
+    if not user_message:
+        return {"title": "New Conversation"}
+
+    try:
+        title = rag_llm.generate_response(
+            "You are a helpful assistant. Summarize the user's prompt into a concise 3-5 word title for a chat history log. Do not use quotes, punctuation, or extra conversational text. Capitalize it like a title.",
+            user_message
+        )
+        # Clean up any quotes or trailing punctuation the LLM might have added
+        title = title.strip(' "\'.')
+        return {"title": title}
+    except Exception as exc:
+        print(f"[Chat Title] Failed to generate title: {exc}")
+        return {"title": "New Conversation"}
 
 
 @app.post("/api/chat")
@@ -316,9 +344,148 @@ async def chat_endpoint(req: ChatRequest):
     if not user_message:
         raise HTTPException(status_code=400, detail="Message cannot be empty.")
 
+    if "flashcard" in user_message.lower():
+        intent_raw = rag_llm.generate_response(
+            (
+                "You are a flashcard intent extractor. Analyse the user message and return a JSON object with EXACTLY these keys:\n"
+                "  \"topic\"           – the subject/topic to make flashcards about (string). If none, use null.\n"
+                "  \"duration_minutes\" – the session duration in minutes if the user specifies it (integer). If not mentioned, use null.\n"
+                "  \"card_count\"      – the number of cards/slides requested if the user specifies it (integer). If not mentioned, use null.\n"
+                "Rules:\n"
+                "- If the user is NOT asking to generate flashcards, return {\"topic\": null, \"duration_minutes\": null, \"card_count\": null}.\n"
+                "- Extract time cues: '10 minutes', 'half an hour', '45-min session', 'quick', 'brief', 'long', 'comprehensive'.\n"
+                "  Map qualitative words: quick/brief → 10, standard → 15, long/detailed → 30, comprehensive/thorough → 45.\n"
+                "- Extract card cues: '5 cards', '20 flashcards', 'a few cards', 'a lot of cards'.\n"
+                "  Map qualitative words: a few → 6, some → 8, many/a lot → 15.\n"
+                "- If BOTH duration and card_count are given, return both.\n"
+                "- Return ONLY the JSON object. No explanation, no markdown."
+            ),
+            f"USER MESSAGE: {user_message}",
+            max_tokens=200,
+        ).strip()
+
+        # --- Multi-stage intent JSON parser ---
+        def _parse_intent(raw: str) -> dict:
+            # Stage 1: strip markdown fences
+            raw = re.sub(r"^```(?:json)?\s*", "", raw, flags=re.IGNORECASE).strip()
+            raw = re.sub(r"\s*```$", "", raw).strip()
+            # Stage 2: extract first {...} block
+            m = re.search(r"\{[\s\S]*\}", raw)
+            if m:
+                raw = m.group(0)
+            # Stage 3: try direct JSON parse
+            try:
+                return json.loads(raw)
+            except Exception:
+                pass
+            # Stage 4: regex key extraction as final fallback
+            result = {"topic": None, "duration_minutes": None, "card_count": None}
+            for key in result:
+                pat = rf'"{key}"\s*:\s*("([^"]*?)"|(\d+)|null)'
+                km = re.search(pat, raw)
+                if km:
+                    val = km.group(2) or km.group(3)
+                    if val and val.lower() != "null":
+                        result[key] = int(val) if key != "topic" else val
+            return result
+
+        intent = _parse_intent(intent_raw)
+
+        topic = (intent.get("topic") or "").strip()
+
+        if topic and topic.upper() != "NONE":
+            # --- Resolve duration ---
+            # If card_count given, convert: 2 min per card (naturally maps to depth tiers)
+            MINS_PER_CARD = 2
+            raw_duration = intent.get("duration_minutes")
+            raw_cards    = intent.get("card_count")
+
+            if raw_duration and raw_cards:
+                # Both given – take the max so the longer constraint wins
+                resolved_duration = max(int(raw_duration), int(raw_cards) * MINS_PER_CARD)
+            elif raw_duration:
+                resolved_duration = max(5, int(raw_duration))
+            elif raw_cards:
+                resolved_duration = max(5, int(raw_cards) * MINS_PER_CARD)
+            else:
+                resolved_duration = 15   # default: MEDIUM tier
+
+            # Map resolved_duration to expected slide range label for the reply
+            if resolved_duration <= 10:
+                tier_label = "quick deck (~4–6 slides)"
+            elif resolved_duration <= 20:
+                tier_label = "standard deck (~7–10 slides)"
+            elif resolved_duration <= 35:
+                tier_label = "in-depth deck (~11–16 slides)"
+            else:
+                tier_label = "comprehensive deck (~17–25 slides)"
+
+            teacher_input = {
+                "subject": req.subject,
+                "grade_level": req.grade_level,
+                "topic": topic,
+                "selected_materials": [],
+                "duration": resolved_duration,
+                "similarity_threshold": RAG_SIMILARITY_THRESHOLD,
+                "web_search_fn": search_web_ddg,
+            }
+            try:
+                flashcards_data = curriculum_engine.generate_flashcards(teacher_input)
+                if flashcards_data:
+                    filepath = FLASHCARDS_DIR / f"{flashcards_data['id']}.json"
+                    with open(filepath, "w", encoding="utf-8") as f:
+                        json.dump(flashcards_data, f, indent=2)
+
+                    reply_msg = (
+                        f"I have generated a **{tier_label}** on **{topic}** "
+                        f"({resolved_duration}-minute session). Click the button below to view it."
+                    )
+                    return {
+                        "reply": reply_msg,
+                        "sources": [],
+                        "web_sources": [],
+                        "generated_flashcards_id": flashcards_data["id"],
+                        "generated_flashcards_filename": f"{flashcards_data['id']}.json",
+                        "flashcard_sources": flashcards_data.get("sources", []),
+                        "flashcard_web_sources": flashcards_data.get("web_sources", []),
+                        "flashcard_used_web_knowledge": flashcards_data.get("used_web_knowledge", False),
+                    }
+            except Exception as e:
+                print(f"RAG Flashcards generation failed: {e}")
+                return {
+                    "reply": f"I tried to generate flashcards on '{topic}', but an error occurred: {e}",
+                    "sources": [],
+                    "web_sources": [],
+                }
+
+    history_text = "\n".join(
+        f"{'Teacher' if message.role == 'user' else 'Assistant'}: {message.text}"
+        for message in (req.history or [])[-6:]
+    )
+    
     try:
-        query_vector = rag_embedder.generate_vector(user_message)
-        retrieved_chunks = rag_vector_db.find_nearest(query_vector, max_results=5)
+        # 1. Search with exact user message (crucial for topic switches like "basic algebra")
+        query_vector_exact = rag_embedder.generate_vector(user_message)
+        retrieved_exact = rag_vector_db.find_nearest(query_vector_exact, max_results=5)
+        
+        # 2. Search with history context (crucial for follow-ups like "tell me more")
+        retrieved_contextual = []
+        if history_text:
+            query_vector_context = rag_embedder.generate_vector(f"{history_text}\nTeacher: {user_message}")
+            retrieved_contextual = rag_vector_db.find_nearest(query_vector_context, max_results=5)
+            
+        # Combine and deduplicate
+        seen_texts = set()
+        combined_chunks = []
+        for chunk in retrieved_exact + retrieved_contextual:
+            text = chunk.get("text", "")
+            if text and text not in seen_texts:
+                seen_texts.add(text)
+                combined_chunks.append(chunk)
+                
+        # Sort descending by score
+        combined_chunks.sort(key=lambda x: x.get("score", 0), reverse=True)
+        retrieved_chunks = combined_chunks
     except Exception as exc:
         print(f"[Chat] RAG lookup failed: {exc}")
         retrieved_chunks = []
@@ -326,11 +493,7 @@ async def chat_endpoint(req: ChatRequest):
     relevant_chunks = [
         chunk for chunk in retrieved_chunks
         if chunk.get("score", 0) >= RAG_SIMILARITY_THRESHOLD
-    ]
-    history_text = "\n".join(
-        f"{'Teacher' if message.role == 'user' else 'Assistant'}: {message.text}"
-        for message in (req.history or [])[-6:]
-    )
+    ][:8]
 
     if relevant_chunks:
         context = "\n---\n".join(chunk["text"] for chunk in relevant_chunks)
@@ -346,15 +509,18 @@ async def chat_endpoint(req: ChatRequest):
 
         source_names = list(source_by_name)
         generated_reply = rag_llm.generate_response(
-            "You are Lakad Assistant, an AI teaching assistant for Filipino DepEd teachers. "
-            "Answer strictly from the provided learning-material context. If the context is insufficient, "
-            "say so clearly. Be warm, concise, and appropriate for the requested grade level.",
+            "You are Lakad Assistant, an expert AI teaching companion for Filipino DepEd teachers. "
+            "Synthesize the provided learning materials into a highly impactful, structured, and pedagogical response. "
+            "Use formatting (bolding, bullet points) to make it easy to read. "
+            "IMPORTANT: If the provided materials do not contain enough information to meaningfully answer the question, you MUST reply with EXACTLY this phrase and nothing else: INSUFFICIENT_CONTEXT",
             f"LEARNING MATERIALS CONTEXT:\n{context}\n\n"
             f"CONVERSATION HISTORY:\n{history_text or '(none)'}\n\n"
             f"TEACHER QUESTION:\n{user_message}",
         )
-        reply = f"**Library materials used:** {', '.join(source_names)}\n\n{generated_reply}"
-        return {"reply": reply, "sources": list(source_by_name.values()), "web_sources": []}
+        
+        if "INSUFFICIENT_CONTEXT" not in generated_reply:
+            reply = f"**Library materials used:** {', '.join(source_names)}\n\n{generated_reply}"
+            return {"reply": reply, "sources": list(source_by_name.values()), "web_sources": []}
 
     web_results = search_web_ddg(user_message)
     if not web_results:
@@ -368,17 +534,21 @@ async def chat_endpoint(req: ChatRequest):
         }
 
     web_context = "\n---\n".join(
-        f"Title: {result['title']}\nURL: {result['url']}\nExcerpt: {result['snippet']}"
-        for result in web_results
+        f"Source {i+1}:\nTitle: {result['title']}\nURL: {result['url']}\nContent: {result['snippet']}"
+        for i, result in enumerate(web_results)
     )
     generated_reply = rag_llm.generate_response(
-        "You are Lakad Assistant, a helpful Grade 3 teaching assistant for Filipino DepEd teachers. "
-        "The question is not covered by the uploaded library. Answer only from the provided web references, "
-        "be concise, and do not claim the answer came from the library.",
-        f"WEB REFERENCES:\n{web_context}\n\nTEACHER QUESTION:\n{user_message}",
+        "You are Lakad Assistant, an expert AI teaching companion for Filipino DepEd teachers. "
+        "You have retrieved the following web sources to answer the teacher's question. "
+        "Synthesize the information from these sources into a comprehensive, structured, and pedagogical response. "
+        "Use headers, bullet points, and bold text to make it easy to read. "
+        "You MUST directly answer the question using the content from the sources. "
+        "Do NOT tell the user to go search somewhere else. "
+        "At the end, naturally mention which sources you used.",
+        f"WEB SOURCES:\n{web_context}\n\nCONVERSATION HISTORY:\n{history_text or '(none)'}\n\nTEACHER QUESTION:\n{user_message}",
     )
     return {
-        "reply": f"**This question is not covered by your library.**\n\n{generated_reply}",
+        "reply": generated_reply,
         "sources": [],
         "web_sources": [{"title": result["title"], "url": result["url"]} for result in web_results],
     }
@@ -526,7 +696,9 @@ async def generate_flashcards(req: FlashcardsRequest):
         "grade_level": req.grade_level,
         "topic": topic_str,
         "selected_materials": req.selected_materials or [],
-        "duration": req.duration
+        "duration": req.duration,
+        "similarity_threshold": RAG_SIMILARITY_THRESHOLD,
+        "web_search_fn": search_web_ddg,
     }
 
     try:
@@ -560,10 +732,11 @@ def list_flashcards():
                 "grade": data.get("grade", ""),
                 "slides_count": len(data.get("slides", [])),
                 "created_at": data.get("created_at", ""),
+                "timestamp": file.stat().st_mtime
             })
         except Exception:
             pass
-    return sorted(cards, key=lambda x: x["created_at"], reverse=True)
+    return sorted(cards, key=lambda x: x["timestamp"], reverse=True)
 
 
 @app.get("/api/flashcards/{filename}")

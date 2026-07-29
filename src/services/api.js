@@ -188,3 +188,17 @@ export async function sendChatMessageApi(message, history = [], subject = 'Gener
     return { error: true, reply: 'Backend server offline or unreachable.' };
   }
 }
+
+export async function generateChatTitleApi(message) {
+  try {
+    const res = await fetch(`${API_BASE_URL}/chat/title`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ message }),
+    });
+    if (res.ok) return await res.json();
+    return { title: 'New Conversation' };
+  } catch (e) {
+    return { title: 'New Conversation' };
+  }
+}

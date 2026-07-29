@@ -1,10 +1,9 @@
 import { BookOpen, CalendarDays, LayoutDashboard, MessageCircle, Sparkles, X } from 'lucide-react'
 
 const navItems = [
-  { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
+  { id: 'chat', label: 'Ask Lakad', icon: MessageCircle },
   { id: 'library', label: 'Library', icon: BookOpen },
   { id: 'schedule', label: 'Schedule', icon: CalendarDays },
-  { id: 'chat', label: 'Ask Lakad', icon: MessageCircle },
   { id: 'flashcards', label: 'Flashcards', icon: Sparkles },
 ]
 
@@ -14,8 +13,8 @@ export default function Sidebar({ activeView, setActiveView, open, onClose }) {
       {open && <button aria-label="Close navigation" className="fixed inset-0 z-30 bg-ink/20 lg:hidden" onClick={onClose} />}
       <aside className={`fixed inset-y-0 left-0 z-40 flex w-72 flex-col bg-paper px-5 py-6 shadow-lift transition-transform duration-300 lg:static lg:translate-x-0 lg:shadow-none ${open ? 'translate-x-0' : '-translate-x-full'}`}>
         <div className="mb-10 flex items-center justify-between px-2">
-          <button className="flex items-center gap-3 text-left" onClick={() => setActiveView('dashboard')}>
-            <span className="grid h-10 w-10 place-items-center rounded-xl bg-teal-600 font-display text-xl text-white shadow-soft">L</span>
+          <button className="flex items-center gap-3 text-left group" onClick={() => setActiveView('chat')}>
+            <img src="/logo.png" alt="Lakad Matatag Logo" className="h-11 w-11 shrink-0 object-contain rounded-xl bg-teal-50/80 p-0.5 border border-teal-100/80 shadow-soft transition-transform group-hover:scale-105" />
             <span><strong className="block font-display text-xl leading-none">Lakad</strong><span className="text-sm font-bold text-teal-600">MATATAG</span></span>
           </button>
           <button aria-label="Close navigation" className="rounded-lg p-2 text-ink/60 hover:bg-teal-50 lg:hidden" onClick={onClose}><X size={20} /></button>

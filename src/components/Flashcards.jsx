@@ -15,7 +15,7 @@ const fallbackBowChecklist = [
   { id: 'sci-1', code: 'S3MT-Ia-1', title: 'States of Matter: Solid, Liquid, Gas' }
 ];
 
-export default function Flashcards() {
+export default function Flashcards({ pendingDeckFilename, onDeckOpened }) {
   const [fileList, setFileList] = useState([]);
   const [loading, setLoading] = useState(true);
   const [activeDeck, setActiveDeck] = useState(null);
@@ -61,17 +61,19 @@ export default function Flashcards() {
   };
 
   useEffect(() => {
-    loadFiles().then(() => {
-      // Auto-open a deck if redirected from Chat
-      const autoOpen = localStorage.getItem('autoOpenDeck');
-      if (autoOpen) {
-        localStorage.removeItem('autoOpenDeck');
-        fetchFlashcardDeckByFilename(autoOpen).then((deck) => {
-          if (deck) setActiveDeck(deck);
-        });
-      }
-    });
+    loadFiles();
   }, []);
+
+  // Reactively open a deck when Chat navigates us here with a filename
+  useEffect(() => {
+    if (!pendingDeckFilename) return;
+    loadFiles().then(() => {
+      fetchFlashcardDeckByFilename(pendingDeckFilename).then((deck) => {
+        if (deck) setActiveDeck({ ...deck, filename: pendingDeckFilename });
+        if (onDeckOpened) onDeckOpened();
+      });
+    });
+  }, [pendingDeckFilename]);
 
   const handleOpenDeck = async (filename) => {
     const deck = await fetchFlashcardDeckByFilename(filename);
@@ -107,6 +109,12 @@ export default function Flashcards() {
     setIsSelectingDecks(false);
     setShowDeleteConfirm(false);
     await loadFiles();
+  };
+
+  const handleDeleteSingleDeck = (e, filename) => {
+    e.stopPropagation();
+    setSelectedDeckFilenames([filename]);
+    setShowDeleteConfirm(true);
   };
 
   const toggleMaterialSelect = (title) => {
@@ -278,12 +286,23 @@ export default function Flashcards() {
             >
               <div>
                 <div className="flex items-center justify-between">
-                  <span className="rounded-md bg-teal-50 px-2.5 py-1 text-[11px] font-extrabold text-teal-700 uppercase tracking-wider">
-                    {file.subject}
-                  </span>
-                  <span className="text-xs font-bold text-ink/40">
-                    {file.grade}
-                  </span>
+                  <div className="flex items-center gap-2">
+                    <span className="rounded-md bg-teal-50 px-2.5 py-1 text-[11px] font-extrabold text-teal-700 uppercase tracking-wider">
+                      {file.subject}
+                    </span>
+                    <span className="text-xs font-bold text-ink/40">
+                      {file.grade}
+                    </span>
+                  </div>
+                  {!isSelectingDecks && (
+                    <button
+                      onClick={(e) => handleDeleteSingleDeck(e, file.filename)}
+                      className="text-ink/30 hover:text-red-500 transition-colors p-1 rounded-md hover:bg-red-50"
+                      title="Delete deck"
+                    >
+                      <Trash2 size={16} />
+                    </button>
+                  )}
                 </div>
 
                 {isSelectingDecks && (
@@ -466,11 +485,16 @@ export default function Flashcards() {
 
       <ConfirmDialog
         isOpen={showDeleteConfirm}
-        title="Delete flashcard decks?"
-        message={`You are about to permanently delete ${selectedDeckFilenames.length === 1 ? '1 deck' : `${selectedDeckFilenames.length} decks`}. This cannot be undone.`}
-        confirmLabel="Delete decks"
+        title="Delete flashcard deck?"
+        message={`You are about to permanently delete ${selectedDeckFilenames.length === 1 ? 'this deck' : `these ${selectedDeckFilenames.length} decks`}. This cannot be undone.`}
+        confirmLabel="Delete"
         isConfirming={isDeletingDecks}
-        onCancel={() => setShowDeleteConfirm(false)}
+        onCancel={() => {
+          setShowDeleteConfirm(false);
+          if (!isSelectingDecks) {
+            setSelectedDeckFilenames([]);
+          }
+        }}
         onConfirm={handleDeleteSelectedDecks}
       />
     </div>

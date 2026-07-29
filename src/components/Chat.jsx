@@ -17,7 +17,7 @@ import {
   GripVertical,
 } from 'lucide-react';
 import { useState, useRef, useEffect, useCallback } from 'react';
-import { sendChatMessageApi } from '../services/api';
+import { sendChatMessageApi, generateChatTitleApi } from '../services/api';
 import FormattedText from './FormattedText';
 
 const STORAGE_KEY = 'lakad_chat_sessions_v1';
@@ -38,24 +38,39 @@ const createNewSession = (title = 'New Conversation') => ({
   messages: [defaultWelcomeMessage],
 });
 
-export default function Chat({ setActiveView }) {
+export default function Chat({ setActiveView, openFlashcardDeck }) {
   // ── Sessions & Local Storage ──────────────────────────────────────────────
   const [sessions, setSessions] = useState(() => {
     try {
       const saved = localStorage.getItem(STORAGE_KEY);
       if (saved) {
-        const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+        let parsed = JSON.parse(saved);
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          // Load all sessions intact without forcing a new one on every mount
+          return parsed;
+        }
       }
     } catch (e) {
       console.warn('Failed to load chat history:', e);
     }
-    return [createNewSession('Fractions & Teaching Ideas')];
+    return [createNewSession()];
   });
 
   const [activeSessionId, setActiveSessionId] = useState(() => {
+    const active = sessionStorage.getItem('lakad_active_session_id');
+    // We must read from localStorage directly since `sessions` might be stale inside this closure if they are updated in the same render cycle, but it's safe to use the initialized `sessions` array since this runs once on mount.
+    if (active && sessions.some(s => s.id === active)) {
+      return active;
+    }
     return sessions[0]?.id || createNewSession().id;
   });
+
+  // Save active session ID to sessionStorage whenever it changes
+  useEffect(() => {
+    if (activeSessionId) {
+      sessionStorage.setItem('lakad_active_session_id', activeSessionId);
+    }
+  }, [activeSessionId]);
 
   // ── Sidebar Resizing State ────────────────────────────────────────────────
   const [showHistoryPane, setShowHistoryPane] = useState(true);
@@ -128,7 +143,10 @@ export default function Chat({ setActiveView }) {
   // ── Session Operations ──────────────────────────────────────────────────
   const handleNewChat = () => {
     const newSess = createNewSession();
-    setSessions((prev) => [newSess, ...prev]);
+    setSessions((prev) => {
+      const filtered = prev.filter(s => s.messages && s.messages.length > 1);
+      return [newSess, ...filtered];
+    });
     setActiveSessionId(newSess.id);
   };
 
@@ -147,18 +165,26 @@ export default function Chat({ setActiveView }) {
     }
   };
 
-  const updateActiveSessionMessages = (newMessages, autoTitle = null) => {
+  const updateActiveSessionMessages = (newMessages) => {
     setSessions((prev) =>
       prev.map((sess) => {
         if (sess.id !== activeSessionId) return sess;
-        let title = sess.title;
-        if (autoTitle && (sess.title === 'New Conversation' || sess.title.startsWith('New '))) {
-          title = autoTitle.length > 28 ? autoTitle.slice(0, 28) + '...' : autoTitle;
-        }
         return {
           ...sess,
-          title,
           messages: newMessages,
+        };
+      })
+    );
+  };
+
+  const updateActiveSessionTitle = (newTitle) => {
+    if (!newTitle) return;
+    setSessions((prev) =>
+      prev.map((sess) => {
+        if (sess.id !== activeSessionId) return sess;
+        return {
+          ...sess,
+          title: newTitle,
         };
       })
     );
@@ -171,9 +197,21 @@ export default function Chat({ setActiveView }) {
 
     const teacherMsg = { id: Date.now(), role: 'teacher', text };
     const updatedMessages = [...messages, teacherMsg];
-    updateActiveSessionMessages(updatedMessages, text);
+    
+    // Optimistic UI update
+    updateActiveSessionMessages(updatedMessages);
+    
     setInput('');
     setIsLoading(true);
+
+    // If this is the very first message the user sends, generate a title in the background
+    if (messages.length === 1) {
+      generateChatTitleApi(text).then((res) => {
+        if (res && res.title) {
+          updateActiveSessionTitle(res.title);
+        }
+      });
+    }
 
     try {
       const historyForApi = messages
@@ -190,6 +228,9 @@ export default function Chat({ setActiveView }) {
         web_sources: data.web_sources || [],
         generated_flashcards_id: data.generated_flashcards_id || null,
         generated_flashcards_filename: data.generated_flashcards_filename || null,
+        flashcard_sources: data.flashcard_sources || [],
+        flashcard_web_sources: data.flashcard_web_sources || [],
+        flashcard_used_web_knowledge: data.flashcard_used_web_knowledge || false,
       };
 
       updateActiveSessionMessages([...updatedMessages, assistantMsg]);
@@ -210,8 +251,9 @@ export default function Chat({ setActiveView }) {
   };
 
   const handleOpenFlashcards = (filename) => {
-    if (filename) {
-      localStorage.setItem('autoOpenDeck', filename);
+    if (filename && openFlashcardDeck) {
+      openFlashcardDeck(filename);
+    } else if (filename) {
       if (setActiveView) setActiveView('flashcards');
     }
   };
@@ -356,9 +398,11 @@ export default function Chat({ setActiveView }) {
           {/* Header */}
           <div className="flex items-center justify-between border-b border-ink/10 px-5 py-3.5 bg-paper">
             <div className="flex items-center gap-3">
-              <span className="grid h-9 w-9 place-items-center rounded-xl bg-teal-600 text-white shadow-soft">
-                <Sparkles size={18} />
-              </span>
+              <img
+                src="/logo.png"
+                alt="Lakad Mascot"
+                className="h-10 w-10 shrink-0 object-contain rounded-xl bg-teal-50/90 p-0.5 border border-teal-200/80 shadow-soft"
+              />
               <div>
                 <strong className="block text-sm font-extrabold text-ink">Lakad Assistant</strong>
                 <span className="text-xs font-bold text-teal-600">
@@ -386,110 +430,198 @@ export default function Chat({ setActiveView }) {
                     {message.text}
                   </div>
                 ) : (
-                  /* Assistant Bubble + Sources */
-                  <div className="w-full max-w-[85%] space-y-2.5">
-                    <div className="rounded-2xl rounded-tl-sm border border-ink/10 bg-white px-5 py-4 text-sm font-medium leading-relaxed text-ink shadow-sm">
-                      <FormattedText content={message.text} />
-                    </div>
-
-                    {/* Local Library Sources (Clickable Download / View Links) */}
-                    {message.sources && message.sources.length > 0 && (
-                      <div className="rounded-xl border border-teal-200 bg-teal-50/80 p-3 shadow-sm">
-                        <p className="mb-2 flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-teal-800">
-                          <BookOpen size={14} className="text-teal-600" />
-                          Grounded on Library Materials
-                        </p>
-                        <div className="flex flex-wrap gap-2">
-                          {message.sources.map((src, i) => {
-                            const isObject = typeof src === 'object' && src !== null;
-                            const title = isObject ? src.title : src;
-                            const filename = isObject ? src.filename : src;
-                            const downloadUrl = isObject
-                              ? `${API_BASE_URL}${src.download_url}`
-                              : `${API_BASE_URL}/library/download/${encodeURIComponent(filename)}`;
-
-                            return (
-                              <a
-                                key={i}
-                                href={downloadUrl}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                title={`Click to download/view ${title}`}
-                                className="inline-flex items-center gap-1.5 rounded-lg border border-teal-200 bg-white px-3 py-1.5 text-xs font-bold text-teal-900 shadow-xs transition hover:bg-teal-600 hover:text-white"
-                              >
-                                <FileText size={13} />
-                                <span>{title}</span>
-                                <Download size={12} className="opacity-70" />
-                              </a>
-                            );
-                          })}
-                        </div>
+                  /* Assistant Bubble + Mascot Avatar + Sources */
+                  <div className="flex items-start gap-3 w-full max-w-[88%]">
+                    <img
+                      src="/logo.png"
+                      alt="Lakad AI Mascot Avatar"
+                      className="h-9 w-9 shrink-0 object-contain rounded-xl bg-teal-50/90 p-0.5 border border-teal-200 shadow-soft mt-0.5"
+                    />
+                    <div className="flex-1 min-w-0 space-y-2.5">
+                      <div className="rounded-2xl rounded-tl-sm border border-ink/10 bg-white px-5 py-4 text-sm font-medium leading-relaxed text-ink shadow-sm">
+                        <FormattedText content={message.text} />
                       </div>
-                    )}
 
-                    {/* Enhanced Web Search Citation Cards */}
-                    {message.web_sources && message.web_sources.length > 0 && (
-                      <div className="rounded-xl border border-amber-200 bg-amber-50/90 p-3.5 shadow-sm">
-                        <p className="mb-2.5 flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-amber-800">
-                          <Globe size={14} className="text-amber-600" />
-                          Web References & Sources Found
-                        </p>
-                        <div className="space-y-2">
-                          {message.web_sources.map((ws, idx) => {
-                            const domain = getDomain(ws.url);
-                            return (
-                              <a
-                                key={idx}
-                                href={ws.url}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="group flex items-start justify-between gap-3 rounded-lg border border-amber-200/80 bg-white p-2.5 text-xs font-bold text-ink transition hover:border-amber-400 hover:shadow-sm"
-                              >
-                                <div className="min-w-0 flex-1">
-                                  <div className="mb-1 flex items-center gap-2">
-                                    <span className="rounded bg-amber-100 px-1.5 py-0.5 font-mono text-[10px] font-extrabold text-amber-900">
-                                      {domain}
-                                    </span>
+                      {/* Local Library Sources (Clickable Download / View Links) */}
+                      {message.sources && message.sources.length > 0 && (
+                        <div className="rounded-xl border border-teal-200 bg-teal-50/80 p-3 shadow-sm">
+                          <p className="mb-2 flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-teal-800">
+                            <BookOpen size={14} className="text-teal-600" />
+                            Grounded on Library Materials
+                          </p>
+                          <div className="flex flex-wrap gap-2">
+                            {message.sources.map((src, i) => {
+                              const isObject = typeof src === 'object' && src !== null;
+                              const title = isObject ? src.title : src;
+                              const filename = isObject ? src.filename : src;
+                              const downloadUrl = isObject
+                                ? `${API_BASE_URL}${src.download_url}`
+                                : `${API_BASE_URL}/library/download/${encodeURIComponent(filename)}`;
+
+                              return (
+                                <a
+                                  key={i}
+                                  href={downloadUrl}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  title={`Click to download/view ${title}`}
+                                  className="inline-flex items-center gap-1.5 rounded-lg border border-teal-200 bg-white px-3 py-1.5 text-xs font-bold text-teal-900 shadow-xs transition hover:bg-teal-600 hover:text-white"
+                                >
+                                  <FileText size={13} />
+                                  <span>{title}</span>
+                                  <Download size={12} className="opacity-70" />
+                                </a>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      )}
+
+                      {/* Enhanced Web Search Citation Cards */}
+                      {message.web_sources && message.web_sources.length > 0 && (
+                        <div className="rounded-xl border border-amber-200 bg-amber-50/90 p-3.5 shadow-sm">
+                          <p className="mb-2.5 flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-amber-800">
+                            <Globe size={14} className="text-amber-600" />
+                            Web References & Sources Found
+                          </p>
+                          <div className="space-y-2">
+                            {message.web_sources.map((ws, idx) => {
+                              const domain = getDomain(ws.url);
+                              return (
+                                <a
+                                  key={idx}
+                                  href={ws.url}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="group flex items-start justify-between gap-3 rounded-lg border border-amber-200/80 bg-white p-2.5 text-xs font-bold text-ink transition hover:border-amber-400 hover:shadow-sm"
+                                >
+                                  <div className="min-w-0 flex-1">
+                                    <div className="mb-1 flex items-center gap-2">
+                                      <span className="rounded bg-amber-100 px-1.5 py-0.5 font-mono text-[10px] font-extrabold text-amber-900">
+                                        {domain}
+                                      </span>
+                                    </div>
+                                    <p className="truncate font-extrabold text-amber-950 group-hover:text-teal-700">
+                                      {ws.title}
+                                    </p>
                                   </div>
-                                  <p className="truncate font-extrabold text-amber-950 group-hover:text-teal-700">
-                                    {ws.title}
-                                  </p>
-                                </div>
-                                <span className="mt-0.5 flex shrink-0 items-center gap-1 rounded bg-amber-50 px-2 py-1 text-[11px] font-extrabold text-amber-800 group-hover:bg-teal-600 group-hover:text-white">
-                                  Visit Source
-                                  <ExternalLink size={12} />
-                                </span>
-                              </a>
-                            );
-                          })}
+                                  <span className="mt-0.5 flex shrink-0 items-center gap-1 rounded bg-amber-50 px-2 py-1 text-[11px] font-extrabold text-amber-800 group-hover:bg-teal-600 group-hover:text-white">
+                                    Visit Source
+                                    <ExternalLink size={12} />
+                                  </span>
+                                </a>
+                              );
+                            })}
+                          </div>
                         </div>
-                      </div>
-                    )}
+                      )}
 
-                    {/* Generated Flashcards Button */}
-                    {message.generated_flashcards_filename && (
-                      <button
-                        onClick={() =>
-                          handleOpenFlashcards(message.generated_flashcards_filename)
-                        }
-                        className="flex items-center gap-2 rounded-xl border border-violet-200 bg-violet-50 px-4 py-2.5 text-sm font-extrabold text-violet-800 shadow-sm transition hover:bg-violet-100 hover:shadow"
-                      >
-                        <Layers size={17} className="text-violet-600" />
-                        <span>Open Generated Flashcard Deck</span>
-                      </button>
-                    )}
+                      {/* Flashcard Sources — shown inline like RAG/web sources */}
+                      {message.generated_flashcards_filename && (
+                        <>
+                          {/* Internal library sources used to build the deck */}
+                          {message.flashcard_sources && message.flashcard_sources.length > 0 && (
+                            <div className="rounded-xl border border-teal-200 bg-teal-50/80 p-3 shadow-sm">
+                              <p className="mb-2 flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-teal-800">
+                                <BookOpen size={14} className="text-teal-600" />
+                                Flashcard Grounded on Library Materials
+                              </p>
+                              <div className="flex flex-wrap gap-2">
+                                {message.flashcard_sources.map((src, i) => (
+                                  <a
+                                    key={i}
+                                    href={`${API_BASE_URL}${src.download_url}`}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    title={`Download ${src.title}`}
+                                    className="inline-flex items-center gap-1.5 rounded-lg border border-teal-200 bg-white px-3 py-1.5 text-xs font-bold text-teal-900 shadow-xs transition hover:bg-teal-600 hover:text-white"
+                                  >
+                                    <FileText size={13} />
+                                    <span>{src.title}</span>
+                                    <Download size={12} className="opacity-70" />
+                                  </a>
+                                ))}
+                              </div>
+                            </div>
+                          )}
+
+                          {/* Web sources (DuckDuckGo) used to build the deck */}
+                          {message.flashcard_web_sources && message.flashcard_web_sources.length > 0 && (
+                            <div className="rounded-xl border border-amber-200 bg-amber-50/90 p-3.5 shadow-sm">
+                              <p className="mb-2.5 flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-amber-800">
+                                <Globe size={14} className="text-amber-600" />
+                                Web References Used for Flashcard
+                              </p>
+                              <div className="space-y-2">
+                                {message.flashcard_web_sources.map((ws, idx) => {
+                                  const domain = getDomain(ws.url);
+                                  return (
+                                    <a
+                                      key={idx}
+                                      href={ws.url}
+                                      target="_blank"
+                                      rel="noopener noreferrer"
+                                      className="group flex items-start justify-between gap-3 rounded-lg border border-amber-200/80 bg-white p-2.5 text-xs font-bold text-ink transition hover:border-amber-400 hover:shadow-sm"
+                                    >
+                                      <div className="min-w-0 flex-1">
+                                        <div className="mb-1 flex items-center gap-2">
+                                          <span className="rounded bg-amber-100 px-1.5 py-0.5 font-mono text-[10px] font-extrabold text-amber-900">
+                                            {domain}
+                                          </span>
+                                        </div>
+                                        <p className="truncate font-extrabold text-amber-950 group-hover:text-teal-700">
+                                          {ws.title}
+                                        </p>
+                                      </div>
+                                      <span className="mt-0.5 flex shrink-0 items-center gap-1 rounded bg-amber-50 px-2 py-1 text-[11px] font-extrabold text-amber-800 group-hover:bg-teal-600 group-hover:text-white">
+                                        Visit Source
+                                        <ExternalLink size={12} />
+                                      </span>
+                                    </a>
+                                  );
+                                })}
+                              </div>
+                            </div>
+                          )}
+
+                          {/* General knowledge notice (no library AND no web results) */}
+                          {message.flashcard_used_web_knowledge && (!message.flashcard_web_sources || message.flashcard_web_sources.length === 0) && (
+                            <div className="rounded-xl border border-amber-200 bg-amber-50/90 p-3 shadow-sm">
+                              <p className="flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-amber-800">
+                                <Globe size={14} className="text-amber-600" />
+                                Supplemented with general DepEd curriculum knowledge
+                              </p>
+                            </div>
+                          )}
+
+                          {/* Open deck button */}
+                          <button
+                            onClick={() => handleOpenFlashcards(message.generated_flashcards_filename)}
+                            className="flex items-center gap-2 rounded-xl border border-violet-200 bg-violet-50 px-4 py-2.5 text-sm font-extrabold text-violet-800 shadow-sm transition hover:bg-violet-100 hover:shadow"
+                          >
+                            <Layers size={17} className="text-violet-600" />
+                            <span>Open Generated Flashcard Deck</span>
+                          </button>
+                        </>
+                      )}
+                    </div>
                   </div>
                 )}
               </div>
             ))}
 
-            {/* Loading Indicator */}
+            {/* Loading / Mascot Thinking Indicator */}
             {isLoading && (
-              <div className="flex flex-col items-start">
-                <div className="flex items-center gap-3 rounded-2xl rounded-tl-sm border border-ink/10 bg-white px-5 py-3.5 shadow-sm">
+              <div className="flex items-start gap-3 w-full max-w-[85%]">
+                <img
+                  src="/logo.png"
+                  alt="Lakad Mascot Thinking"
+                  className="h-9 w-9 shrink-0 object-contain rounded-xl bg-teal-50 p-0.5 border border-teal-200 shadow-soft animate-bounce"
+                />
+                <div className="flex items-center gap-3 rounded-2xl rounded-tl-sm border border-teal-200 bg-white px-5 py-3.5 shadow-sm">
                   <Loader2 size={18} className="animate-spin text-teal-600" />
-                  <span className="text-sm font-extrabold text-ink/60">
-                    Thinking...
+                  <span className="text-sm font-extrabold text-teal-900">
+                    Lakad Assistant is thinking...
                   </span>
                 </div>
               </div>

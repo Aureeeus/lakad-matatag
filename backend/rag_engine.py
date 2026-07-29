@@ -519,9 +519,55 @@ class RAGLearningMaterialEngine:
         # 2. Build Query & Retrieve Context (chunk count scaled by depth tier)
         search_query = f"{subject} {grade_level} {topic}"
         query_vector = self.embedder.generate_vector(search_query)
-        retrieved_chunks = self.vector_db.find_nearest(query_vector, max_results=max_chunks)
-        
-        context_text = "\n---\n".join([item["text"] for item in retrieved_chunks]) if retrieved_chunks else "No specific context uploaded."
+        all_chunks = self.vector_db.find_nearest(query_vector, max_results=max_chunks)
+
+        # --- Similarity threshold guard (mirrors the chat endpoint) ---
+        # Only accept chunks that are genuinely relevant to the topic.
+        similarity_threshold = teacher_input.get("similarity_threshold", 0.65)
+        retrieved_chunks = [
+            c for c in all_chunks
+            if c.get("score", 0) >= similarity_threshold
+        ]
+        print(f"[RAG Flashcards] {len(all_chunks)} chunks retrieved, "
+              f"{len(retrieved_chunks)} passed threshold {similarity_threshold}")
+
+        # --- Source tracking ---
+        internal_sources = []
+        web_sources = []
+        used_web_knowledge = False
+
+        if retrieved_chunks:
+            # Internal library path
+            context_text = "\n---\n".join(c["text"] for c in retrieved_chunks)
+            seen = set()
+            for chunk in retrieved_chunks:
+                meta = chunk.get("metadata", {})
+                name = meta.get("source", "")
+                fname = meta.get("filename", "")
+                if name and name not in seen:
+                    seen.add(name)
+                    internal_sources.append({
+                        "title": name,
+                        "filename": fname,
+                        "download_url": f"/api/library/download/{fname}" if fname else None,
+                        "type": "internal"
+                    })
+        else:
+            # Web fallback path — retrieve live web context via DuckDuckGo
+            used_web_knowledge = True
+            web_search_fn = teacher_input.get("web_search_fn")
+            web_results = web_search_fn(search_query) if callable(web_search_fn) else []
+            if web_results:
+                context_text = "\n---\n".join(
+                    f"Source: {r['title']}\nURL: {r['url']}\nContent: {r['snippet']}"
+                    for r in web_results
+                )
+                web_sources = [{"title": r["title"], "url": r["url"], "type": "web"} for r in web_results]
+                print(f"[RAG Flashcards] No relevant library chunks — using {len(web_results)} web results.")
+            else:
+                context_text = "No specific context available. Use well-established Grade 3 DepEd curriculum knowledge."
+                print("[RAG Flashcards] No library chunks and web search returned nothing — using general knowledge.")
+
 
         # 3. Formulate Prompt
         system_instruction = (
@@ -596,7 +642,17 @@ class RAGLearningMaterialEngine:
         )
 
         # 3. Generate JSON via LLM
-        raw_response = self.llm.generate_response(system_instruction, user_prompt)
+        # Scale max_tokens by depth tier so large decks are never truncated.
+        # Ensure max_tokens + input_tokens <= 8192 (Together AI limit for Llama 3)
+        # 25 slides typically consume ~2000-2500 tokens of JSON.
+        _tier_tokens = {
+            "SHORT": 1000,
+            "MEDIUM": 2000,
+            "STANDARD_DEEP": 3000,
+            "DEEP_COMPREHENSIVE": 4000,
+        }
+        deck_max_tokens = _tier_tokens.get(depth_tier, 2000)
+        raw_response = self.llm.generate_response(system_instruction, user_prompt, max_tokens=deck_max_tokens)
 
         # 4. Clean and Parse JSON — multi-stage robust extractor
         def _extract_json(text: str) -> Dict[str, Any]:
@@ -663,6 +719,9 @@ class RAGLearningMaterialEngine:
             deck_data["id"] = f"fc-{uuid.uuid4().hex[:8]}"
             deck_data["created_at"] = datetime.datetime.now().isoformat()
             deck_data["retrieved_context_count"] = len(retrieved_chunks)
+            deck_data["sources"] = internal_sources
+            deck_data["web_sources"] = web_sources
+            deck_data["used_web_knowledge"] = used_web_knowledge
             return deck_data
         except Exception as e:
             # Log the raw response for diagnostics so the failure is traceable
@@ -679,6 +738,9 @@ class RAGLearningMaterialEngine:
             "grade": grade_level,
             "created_at": datetime.datetime.now().isoformat(),
             "retrieved_context_count": len(retrieved_chunks),
+            "sources": internal_sources,
+            "web_sources": web_sources,
+            "used_web_knowledge": used_web_knowledge,
             "slides": [
                 {
                     "slide": 1,
