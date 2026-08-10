@@ -237,7 +237,7 @@ export default function Chat({ setActiveView }) {
           <p className="text-sm font-extrabold uppercase tracking-[0.16em] text-teal-600">
             Ask Lakad Assistant
           </p>
-          <h1 className="mt-1 font-display text-4xl">AI Assistant</h1>
+          <h1 className="mt-1 font-display text-4xl">Interactive AI Assistant</h1>
           <p className="mt-1 max-w-xl font-semibold text-ink/60">
             Grounded on your library. Automatic web search with explicit source citations when no
             local reference exists.
